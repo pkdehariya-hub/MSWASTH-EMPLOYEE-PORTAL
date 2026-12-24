@@ -5,233 +5,271 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>M-SWASTH Employee Management Portal</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f5f6f8;color:#263238}
-header{height:65px;background:#ed8425;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:10}
-header h2{margin:0;font-size:21px}
+header{height:65px;background:#ed8425;color:white;padding:0 25px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;box-shadow:0 2px 7px #0002}
+header h2{font-size:21px;margin:0}
 header span{font-size:13px}
 .layout{display:flex;min-height:calc(100vh - 65px)}
-aside{width:230px;background:white;border-right:1px solid #eee;padding:18px 12px;flex-shrink:0}
-.brand{padding:10px 12px 22px;color:#ed8425;font-weight:bold;font-size:21px}
-nav button{display:block;width:100%;border:0;background:white;text-align:left;padding:13px 14px;margin:4px 0;border-radius:7px;color:#444;cursor:pointer;font-size:14px}
-nav button:hover,nav button.active{background:#fff0e2;color:#e87917;font-weight:bold}
-main{flex:1;padding:24px;min-width:0}
+.sidebar{width:235px;background:white;padding:18px 12px;box-shadow:2px 0 8px #0000000a;flex-shrink:0}
+.sidebar button{width:100%;border:0;background:white;text-align:left;padding:13px 15px;margin:3px 0;border-radius:7px;font-size:14px;color:#444;cursor:pointer}
+.sidebar button:hover,.sidebar button.active{background:#fff0e2;color:#ed8425;font-weight:bold}
+main{flex:1;padding:25px;min-width:0}
 .page{display:none}
 .page.active{display:block}
-h1{font-size:24px;margin:0 0 6px}
+h1{font-size:24px;margin:0 0 8px}
 .subtitle{color:#777;font-size:13px;margin-bottom:22px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px;margin:18px 0}
-.card,.panel{background:white;border-radius:10px;padding:18px;box-shadow:0 2px 9px #0000000b;border:1px solid #eee}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px;margin:18px 0 25px}
+.card{background:white;border-radius:10px;padding:19px;box-shadow:0 2px 8px #00000009;border-left:4px solid #ed8425}
 .card small{color:#777;font-size:12px}
-.card strong{display:block;font-size:27px;margin-top:9px;color:#ed8425}
-.panel{margin:16px 0}
+.card h2{font-size:25px;margin:10px 0 0;color:#ed8425}
+.panel{background:white;padding:20px;border-radius:10px;margin:18px 0;box-shadow:0 2px 8px #00000009}
 .panel h3{margin:0 0 15px;font-size:17px}
-button.primary{background:#ed8425;color:white;border:0;border-radius:6px;padding:10px 16px;cursor:pointer}
-button.secondary{background:#fff0e2;color:#d66b0d;border:0;border-radius:6px;padding:10px 14px;cursor:pointer}
-input,select{padding:10px;border:1px solid #ddd;border-radius:6px;background:white;max-width:100%}
-input[type=file]{padding:8px}
-.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.table-wrap{overflow:auto;width:100%}
-table{width:100%;border-collapse:collapse;font-size:13px;min-width:650px}
-th{background:#fff0e2;color:#9b4c08;text-align:left}
-th,td{padding:11px;border-bottom:1px solid #eee;white-space:nowrap}
+button.primary{background:#ed8425;color:white;border:0;padding:11px 18px;border-radius:6px;cursor:pointer;font-weight:bold}
+button.secondary{background:#fff0e2;color:#c76b15;border:0;padding:10px 15px;border-radius:6px;cursor:pointer}
+button.primary:hover{background:#d97317}
+input,select{padding:11px;border:1px solid #ddd;border-radius:6px;font-size:14px;max-width:100%}
+input[type=file]{width:100%;background:#fafafa}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:750px;font-size:13px}
+th{background:#fff0e2;color:#9b5312;text-align:left}
+th,td{padding:12px 10px;border-bottom:1px solid #eee;white-space:nowrap}
 tr:hover td{background:#fffaf5}
-.status{font-size:13px;color:#25834a;margin-top:10px}
-.muted{color:#777;font-size:13px}
-.notice{padding:12px;background:#fff5e9;border-left:4px solid #ed8425;border-radius:5px;font-size:13px;margin:12px 0}
-footer{text-align:center;color:#888;font-size:12px;padding:22px}
+.status{padding:10px;background:#f7f7f7;border-radius:6px;margin-top:12px;font-size:13px}
+.success{color:#16834b}
+.warning{color:#b76b12}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.info-item{padding:14px;background:#fafafa;border-radius:7px;font-size:14px}
+label{display:block;font-size:13px;margin-bottom:7px;color:#555}
+.field{margin:12px 0}
+footer{text-align:center;color:#999;padding:20px;font-size:12px}
 @media(max-width:750px){
  .layout{display:block}
- aside{width:100%;padding:8px}
- .brand{padding:8px}
- nav{display:flex;overflow:auto;gap:5px}
- nav button{white-space:nowrap;width:auto;padding:10px}
- main{padding:14px}
- header h2{font-size:16px}
- header span{display:none}
+ .sidebar{width:100%;display:flex;overflow-x:auto;padding:8px}
+ .sidebar button{min-width:max-content;width:auto}
+ main{padding:15px}
+ header{padding:0 14px}
+ header h2{font-size:17px}
 }
 </style>
 </head>
+
 <body>
 
 <header>
  <h2>M-SWASTH EMPLOYEE PORTAL</h2>
- <span>Accha Swasthya, M-Swasth Ke Saath</span>
+ <span>Employee Management System</span>
 </header>
 
 <div class="layout">
-<aside>
- <div class="brand">M-SWASTH</div>
- <nav>
-  <button class="active" onclick="showPage('dashboard',this)">▦ Dashboard</button>
-  <button onclick="showPage('pharmacist',this)">✚ Pharmacist</button>
-  <button onclick="showPage('agents',this)">♙ Relationship Executives</button>
-  <button onclick="showPage('drso',this)">♧ DRSO Teams</button>
-  <button onclick="showPage('attendance',this)">◷ Attendance & Break</button>
-  <button onclick="showPage('reports',this)">▤ Reports & Excel</button>
-  <button onclick="showPage('employees',this)">♙ Employee Management</button>
- </nav>
+
+<aside class="sidebar">
+ <button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+ <button onclick="showPage('pharmacist',this)">Pharmacist</button>
+ <button onclick="showPage('agents',this)">Relationship Executives</button>
+ <button onclick="showPage('drso',this)">DRSO Teams</button>
+ <button onclick="showPage('attendance',this)">Attendance & Break</button>
+ <button onclick="showPage('reports',this)">Reports & Excel</button>
+ <button onclick="showPage('employees',this)">Employee Management</button>
 </aside>
 
 <main>
 
+<!-- DASHBOARD -->
 <section id="dashboard" class="page active">
- <h1>Welcome to Employee Dashboard</h1>
- <div class="subtitle">M-SWASTH Employee Management Portal</div>
+<h1>Dashboard</h1>
+<div class="subtitle">M-SWASTH Employee Performance Overview</div>
 
- <div class="panel">
-  <h3>Upload Employee Data</h3>
-  <div class="row">
-   <input type="file" id="csvFile" accept=".csv">
-   <button class="primary" onclick="uploadCSV()">Upload CSV</button>
-   <button class="secondary" onclick="downloadTemplate()">Download CSV Template</button>
-  </div>
-  <div id="uploadStatus" class="status">Please upload your employee CSV file.</div>
-  <div id="dataSummary" class="muted"></div>
- </div>
+<div class="cards">
+ <div class="card"><small>Total Employees</small><h2>52</h2></div>
+ <div class="card"><small>Pharmacist Executives</small><h2>25</h2></div>
+ <div class="card"><small>Relationship Executives</small><h2>27</h2></div>
+ <div class="card"><small>DRSO Teams</small><h2>5</h2></div>
+</div>
 
- <div class="cards">
-  <div class="card"><small>Total Employees</small><strong>52</strong></div>
-  <div class="card"><small>Pharmacist Executives</small><strong>25</strong></div>
-  <div class="card"><small>Relationship Executives</small><strong>27</strong></div>
-  <div class="card"><small>DRSO Teams</small><strong>5</strong></div>
- </div>
+<div class="panel">
+<h3>Upload Monthly Employee Data</h3>
+<div class="field">
+<label>Select CSV File</label>
+<input type="file" id="csvFile" accept=".csv">
+</div>
+<button class="primary" onclick="uploadCSV()">Upload & Calculate</button>
+<button class="secondary" onclick="downloadTemplate()">Download CSV Template</button>
+<div id="uploadStatus" class="status">Please upload your employee CSV file.</div>
+<div id="dataSummary" class="status">No data uploaded yet.</div>
+</div>
 
- <div class="panel">
-  <h3>Role Access Preview</h3>
-  <div class="row">
-   <select id="role" onchange="changeRole()">
-    <option value="prahlad">Prahlad Kumar – Super Admin</option>
-    <option value="amit">Amit Kumar – RO</option>
-    <option value="anuka">Anuka Kumari – UH</option>
-    <option value="satansh">Satansh Yadav – DUH</option>
-    <option value="drso">DRSO</option>
-    <option value="pharmacistUser">Pharmacist Executive</option>
-    <option value="agentUser">Relationship Executive</option>
-   </select>
-  </div>
-  <div id="roleInfo" class="notice">Prahlad Kumar (MS00048) – Super Admin: Full Data Access</div>
- </div>
+<div class="cards">
+ <div class="card"><small>Pharmacist Consultation</small><h2 id="pCases">0</h2></div>
+ <div class="card"><small>Pharmacist Points</small><h2 id="pPoints">0</h2></div>
+ <div class="card"><small>Pharmacist Productivity</small><h2 id="pProductivity">0%</h2></div>
+ <div class="card"><small>RE Consultation</small><h2 id="aCases">0</h2></div>
+ <div class="card"><small>RE Points</small><h2 id="aPoints">0</h2></div>
+ <div class="card"><small>RE Productivity</small><h2 id="aProductivity">0%</h2></div>
+</div>
 
- <div class="cards">
-  <div class="card"><small>Pharmacist Total Consultation</small><strong id="pCases">0</strong></div>
-  <div class="card"><small>Pharmacist Productivity</small><strong id="pProductivity">0%</strong></div>
-  <div class="card"><small>RE Total Consultation</small><strong id="aCases">0</strong></div>
-  <div class="card"><small>RE Productivity</small><strong id="aProductivity">0%</strong></div>
- </div>
+<div class="panel">
+<h3>Productivity Calculation</h3>
+<p>Audio Consultation × 4 Points</p>
+<p>G-Meet / Clinic Video Call × 5 Points</p>
+<p>Connected Imm FDB × 5 Points</p>
+<p>Connected FDB × 4 Points</p>
+<p><b>300 Points = 100% Productivity</b></p>
+</div>
 </section>
 
+<!-- PHARMACIST -->
 <section id="pharmacist" class="page">
- <h1>Pharmacist Dashboard</h1>
- <div class="subtitle">Pharmacist employee performance</div>
- <div class="cards">
-  <div class="card"><small>Total Cases</small><strong id="pCases2">0</strong></div>
-  <div class="card"><small>Audio Consultation</small><strong id="pAudio">0</strong></div>
-  <div class="card"><small>G-Meet</small><strong id="pGmeet">0</strong></div>
-  <div class="card"><small>Connected Imm FDB</small><strong id="pImm">0</strong></div>
-  <div class="card"><small>FDB</small><strong id="pFdb">0</strong></div>
-  <div class="card"><small>Connected FDB</small><strong id="pConnected">0</strong></div>
-  <div class="card"><small>Total Points</small><strong id="pPoints">0</strong></div>
-  <div class="card"><small>Productivity</small><strong id="pProductivity2">0%</strong></div>
- </div>
- <div class="panel">
-  <h3>Pharmacist Employee Report</h3>
-  <div class="table-wrap" id="pharmacistTable">No data uploaded.</div>
- </div>
+<h1>Pharmacist Executives</h1>
+<div class="subtitle">Pharmacist employee performance report</div>
+<div class="cards">
+ <div class="card"><small>Total Consultation</small><h2 id="pCases2">0</h2></div>
+ <div class="card"><small>Audio Consultation</small><h2 id="pAudio">0</h2></div>
+ <div class="card"><small>G-Meet</small><h2 id="pGmeet">0</h2></div>
+ <div class="card"><small>Connected Imm FDB</small><h2 id="pImm">0</h2></div>
+ <div class="card"><small>FDB</small><h2 id="pFdb">0</h2></div>
+ <div class="card"><small>Connected FDB</small><h2 id="pConnected">0</h2></div>
+ <div class="card"><small>Total Points</small><h2 id="pPoints2">0</h2></div>
+ <div class="card"><small>Productivity</small><h2 id="pProductivity2">0%</h2></div>
+</div>
+<div class="panel">
+<h3>Pharmacist Employee-wise Report</h3>
+<div class="table-wrap" id="pharmacistTable">Upload CSV data to view report.</div>
+</div>
 </section>
 
+<!-- RELATIONSHIP EXECUTIVES -->
 <section id="agents" class="page">
- <h1>Relationship Executives</h1>
- <div class="subtitle">Relationship Executive performance</div>
- <div class="cards">
-  <div class="card"><small>Total Cases</small><strong id="aCases2">0</strong></div>
-  <div class="card"><small>Audio Consultation</small><strong id="aAudio">0</strong></div>
-  <div class="card"><small>G-Meet</small><strong id="aGmeet">0</strong></div>
-  <div class="card"><small>FDB</small><strong id="aFdb">0</strong></div>
-  <div class="card"><small>Connected FDB</small><strong id="aConnected">0</strong></div>
-  <div class="card"><small>Total Points</small><strong id="aPoints">0</strong></div>
-  <div class="card"><small>Productivity</small><strong id="aProductivity2">0%</strong></div>
- </div>
- <div class="panel">
-  <h3>Relationship Executive Employee Report</h3>
-  <div class="table-wrap" id="agentTable">No data uploaded.</div>
- </div>
+<h1>Relationship Executives</h1>
+<div class="subtitle">Relationship Executive performance report</div>
+<div class="cards">
+ <div class="card"><small>Total Consultation</small><h2 id="aCases2">0</h2></div>
+ <div class="card"><small>Audio Consultation</small><h2 id="aAudio">0</h2></div>
+ <div class="card"><small>G-Meet</small><h2 id="aGmeet">0</h2></div>
+ <div class="card"><small>Connected Imm FDB</small><h2 id="aImm">0</h2></div>
+ <div class="card"><small>FDB</small><h2 id="aFdb">0</h2></div>
+ <div class="card"><small>Connected FDB</small><h2 id="aConnected">0</h2></div>
+ <div class="card"><small>Total Points</small><h2 id="aPoints2">0</h2></div>
+ <div class="card"><small>Productivity</small><h2 id="aProductivity2">0%</h2></div>
+</div>
+<div class="panel">
+<h3>Relationship Executive Employee-wise Report</h3>
+<div class="table-wrap" id="agentTable">Upload CSV data to view report.</div>
+</div>
 </section>
 
+<!-- DRSO -->
 <section id="drso" class="page">
- <h1>DRSO Teams</h1>
- <div class="subtitle">Team-wise employee mapping</div>
- <div class="panel table-wrap">
-  <table>
-   <thead><tr><th>DRSO Name</th><th>Employee ID</th><th>Team Members</th></tr></thead>
-   <tbody>
-    <tr><td>Shivam Saxena</td><td>MS02479</td><td>Burhan Uddin, Chandrabhanu Sukla</td></tr>
-    <tr><td>Jitendra Kumar</td><td>MS00049</td><td>Team roster pending mapping</td></tr>
-    <tr><td>Dipti</td><td>MS00103</td><td>Pooja Rathore, Puja Chauhan, Rajni Saini, Renu Rani, Roshni Prajapati, Garvit Jha</td></tr>
-    <tr><td>Ishant Gandhi</td><td>MS00023</td><td>Ashok Pawar, Ayushi Saxena, Harivansh Agarwal, Isha Mehta, Smrutirani Sahoo, Sushma Chaudhary</td></tr>
-    <tr><td>Ravi Kumar</td><td>MS00046</td><td>Amit Sharma, Apurv Acharya, Jyoti Singh Unit 2, Rajendra Mourya</td></tr>
-   </tbody>
-  </table>
- </div>
+<h1>DRSO Teams</h1>
+<div class="subtitle">DRSO team mapping</div>
+<div class="panel">
+<div class="table-wrap">
+<table>
+<thead><tr><th>DRSO</th><th>Employee ID</th><th>Assigned Team Members</th></tr></thead>
+<tbody>
+<tr><td>Shivam Saxena</td><td>MS02479</td><td>Burhan Uddin, Chandrabhanu Sukla</td></tr>
+<tr><td>Jitendra Kumar</td><td>MS00049</td><td>Team mapping pending</td></tr>
+<tr><td>Dipti</td><td>MS00103</td><td>Pooja Rathore, Puja Chauhan, Rajni Saini, Renu Rani, Roshni Prajapati, Garvit Jha</td></tr>
+<tr><td>Ishant Gandhi</td><td>MS00023</td><td>Ashok Pawar, Ayushi Saxena, Harivansh Agarwal, Isha Mehta, Smrutirani Sahoo, Sushma Chaudhary</td></tr>
+<tr><td>Ravi Kumar</td><td>MS00046</td><td>Amit Sharma, Apurv Acharya, Jyoti Singh Unit 2, Rajendra Mourya</td></tr>
+</tbody>
+</table>
+</div>
+</div>
 </section>
 
+<!-- ATTENDANCE -->
 <section id="attendance" class="page">
- <h1>Attendance & Break</h1>
- <div class="subtitle">Attendance status preview</div>
- <div class="panel">
-  <h3>My Status</h3>
-  <div class="row">
-   <select id="attendanceStatus">
-    <option>Available</option>
-    <option>Busy</option>
-    <option>On Break</option>
-    <option>Offline</option>
-   </select>
-   <button class="primary" onclick="setAttendance()">Update Status</button>
-  </div>
-  <p id="attendanceMessage" class="status">Current status: Available</p>
- </div>
- <div class="notice">Team Break: 5 minutes | Lunch Break: 45 minutes</div>
- <div class="notice">Live attendance, login tracking and location tracking require a secure backend. This page currently provides a local preview only.</div>
+<h1>Attendance & Break</h1>
+<div class="subtitle">Attendance status preview</div>
+<div class="panel">
+<h3>Employee Status</h3>
+<div class="field">
+<label>Select Employee</label>
+<select id="attendanceEmployee">
+<option>Prahlad Kumar</option>
+<option>Amit Kumar</option>
+<option>Anuka Kumari</option>
+<option>Satansh Yadav</option>
+<option>DRSO</option>
+<option>Pharmacist Executive</option>
+<option>Relationship Executive</option>
+</select>
+</div>
+<div class="field">
+<label>Current Status</label>
+<select id="attendanceStatus">
+<option>Available</option>
+<option>Busy</option>
+<option>On Break</option>
+<option>Offline</option>
+</select>
+</div>
+<button class="primary" onclick="saveAttendance()">Update Status</button>
+<div id="attendanceMessage" class="status">Select status and update.</div>
+</div>
+<div class="panel">
+<h3>Break Rules</h3>
+<p>Team Break: 5 Minutes</p>
+<p>Lunch Break: 45 Minutes</p>
+</div>
 </section>
 
+<!-- REPORTS -->
 <section id="reports" class="page">
- <h1>Reports & Excel</h1>
- <div class="subtitle">Download employee reports</div>
- <div class="panel">
-  <h3>Employee Productivity Report</h3>
-  <p class="muted">Upload CSV data on Dashboard before exporting the report.</p>
-  <button class="primary" onclick="exportReport()">Export Employee Report CSV</button>
-  <button class="secondary" onclick="downloadTemplate()">Download CSV Template</button>
- </div>
+<h1>Reports & Excel</h1>
+<div class="subtitle">Download employee-wise reports</div>
+<div class="panel">
+<h3>Employee Report Export</h3>
+<p>Upload CSV data first, then download the calculated employee report.</p>
+<button class="primary" onclick="exportReport()">Download Employee Report CSV</button>
+<button class="secondary" onclick="downloadTemplate()">Download CSV Template</button>
+</div>
 </section>
 
+<!-- EMPLOYEES -->
 <section id="employees" class="page">
- <h1>Employee Management</h1>
- <div class="subtitle">Employee directory</div>
- <div class="panel">
-  <div class="row">
-   <input id="employeeSearch" placeholder="Search employee name..." oninput="renderEmployees()">
-   <select id="employeeFilter" onchange="renderEmployees()">
-    <option value="all">All Employees</option>
-    <option value="pharmacist">Pharmacist</option>
-    <option value="agent">Relationship Executive</option>
-   </select>
-  </div>
-  <div class="table-wrap" id="employeeDirectory"></div>
- </div>
+<h1>Employee Management</h1>
+<div class="subtitle">Employee directory and role preview</div>
+<div class="panel">
+<h3>Role Access Preview</h3>
+<div class="field">
+<label>Select Role</label>
+<select id="role" onchange="changeRole()">
+<option value="prahlad">Prahlad Kumar – Super Admin</option>
+<option value="amit">Amit Kumar – RO</option>
+<option value="anuka">Anuka Kumari – UH</option>
+<option value="satansh">Satansh Yadav – DUH</option>
+<option value="drso">DRSO</option>
+<option value="pharmacistUser">Pharmacist Executive</option>
+<option value="agentUser">Relationship Executive</option>
+</select>
+</div>
+<div id="roleInfo" class="status">Prahlad Kumar (MS00048) – Super Admin: Full Data Access</div>
+</div>
+<div class="panel">
+<h3>Employee Summary</h3>
+<div class="info-grid">
+<div class="info-item">Total Employees: <b>52</b></div>
+<div class="info-item">Pharmacist Executives: <b>25</b></div>
+<div class="info-item">Relationship Executives: <b>27</b></div>
+<div class="info-item">DRSO Teams: <b>5</b></div>
+</div>
+</div>
 </section>
 
-<footer>M-SWASTH | Employee Management Portal</footer>
 </main>
 </div>
 
-<script>
-let uploadedRows=[];
-let employeeReport=[];
+<footer>Accha Swasthya, M-Swasth Ke Saath</footer>
 
-const pharmacistNames=[
+<script>
+let uploadedRows = [];
+let employeeReport = [];
+
+const pharmacistNames = [
 "Abuzar Akhtar","Anjali Gupta","Ankur Kumar","Atul Kumar",
 "Bhavna Kewat","Hitesh Kumar","Jayshree Choudhary","Kiran Thakur",
 "Mohd Shakib","Nikita Yadav","Piyush Verma","Priya Patidar",
@@ -241,7 +279,7 @@ const pharmacistNames=[
 "Vaishali Sisodiya","Yashwant Singh"
 ];
 
-const agentNames=[
+const agentNames = [
 "Burhan Uddin","Chandrabhanu Sukla","Ashish Yadav","Kamni Muthoot",
 "Monalisa Sahoo","Shalini","Jogender Singh","Md Anas","Renu Gupta",
 "Saurav Pal","Shivam Verma","Pooja Rathore","Puja Chauhan",
@@ -252,93 +290,114 @@ const agentNames=[
 ];
 
 function normalizeName(name){
- return String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ return String(name || "").toLowerCase().replace(/[^a-z0-9]/g,"");
 }
+
 function employeeType(name){
  const n=normalizeName(name);
- if(pharmacistNames.some(x=>normalizeName(x)===n))return "pharmacist";
- if(agentNames.some(x=>normalizeName(x)===n))return "agent";
+ if(pharmacistNames.some(x=>normalizeName(x)===n)) return "pharmacist";
+ if(agentNames.some(x=>normalizeName(x)===n)) return "agent";
  return "unknown";
 }
+
 function showPage(id,button){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
  document.getElementById(id).classList.add("active");
- if(button)button.classList.add("active");
+ button.classList.add("active");
 }
+
 function changeRole(){
  const role=document.getElementById("role").value;
  const messages={
-  prahlad:"Prahlad Kumar (MS00048) – Super Admin: Full Data Access",
-  amit:"Amit Kumar (MS00045) – RO: Full Data Access",
-  anuka:"Anuka Kumari (MS00012) – UH: Full Data Access",
-  satansh:"Satansh Yadav (MS00071) – DUH: Full Data Access",
-  drso:"DRSO: Only Assigned Relationship Executive Team",
-  pharmacistUser:"Pharmacist Executive: Own Data Only",
-  agentUser:"Relationship Executive: Own Data Only"
+ prahlad:"Prahlad Kumar (MS00048) – Super Admin: Full Data Access",
+ amit:"Amit Kumar (MS00045) – RO: Full Data Access",
+ anuka:"Anuka Kumari (MS00012) – UH: Full Data Access",
+ satansh:"Satansh Yadav (MS00071) – DUH: Full Data Access",
+ drso:"DRSO: Only Assigned Relationship Executive Team",
+ pharmacistUser:"Pharmacist Executive: Own Data Only",
+ agentUser:"Relationship Executive: Own Data Only"
  };
  document.getElementById("roleInfo").textContent=messages[role];
 }
+
+/* CSV PARSER */
 function parseCSV(text){
- const lines=text.replace(/\r/g,"").split("\n").filter(x=>x.trim()!=="");
- return lines.map(line=>{
-  let result=[],value="",inside=false;
-  for(let i=0;i<line.length;i++){
-   const ch=line[i];
-   if(ch==='"'&&line[i+1]==='"'&&inside){value+='"';i++}
-   else if(ch==='"'){inside=!inside}
-   else if(ch===","&&!inside){result.push(value.trim());value=""}
-   else value+=ch;
-  }
-  result.push(value.trim());
-  return result;
- });
+ const rows=[];
+ let row=[],value="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i],next=text[i+1];
+  if(c==='"' && inside && next==='"'){value+='"';i++;}
+  else if(c==='"'){inside=!inside;}
+  else if(c==="," && !inside){row.push(value);value="";}
+  else if((c==="\n" || c==="\r") && !inside){
+   if(c==="\r" && next==="\n")i++;
+   row.push(value);
+   if(row.some(v=>v.trim()!==""))rows.push(row);
+   row=[];value="";
+  }else{value+=c;}
+ }
+ row.push(value);
+ if(row.some(v=>v.trim()!==""))rows.push(row);
+ return rows;
 }
-function keyName(value){
- return String(value||"").replace(/^\uFEFF/,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+
+function cleanHeader(v){
+ return String(v||"").replace(/^\uFEFF/,"").trim().toLowerCase();
 }
+
 function getValue(row,headers,names){
  for(const name of names){
-  const index=headers.indexOf(keyName(name));
-  if(index!==-1)return row[index]||"";
+  const index=headers.indexOf(cleanHeader(name));
+  if(index!==-1)return row[index]??"";
  }
  return "";
 }
+
 function number(value){
  const n=Number(String(value||"0").replace(/,/g,"").trim());
  return Number.isFinite(n)?n:0;
 }
+
 function uploadCSV(){
  const file=document.getElementById("csvFile").files[0];
- if(!file){alert("Please select a CSV file first.");return}
+ if(!file){alert("Please select a CSV file first.");return;}
+
  const reader=new FileReader();
  reader.onload=function(e){
   try{
    const parsed=parseCSV(e.target.result);
-   if(parsed.length<2)throw new Error("CSV data not found.");
-   const headers=parsed[0].map(keyName);
-   const required=["agent","doneconsults","clinicvideocall"];
+   if(parsed.length<2)throw new Error("CSV file mein data nahi mila.");
+
+   const headers=parsed[0].map(cleanHeader);
+   const required=["agent","done consults","clinic video call","connected imm fdb","fdb","connected fdb"];
    const missing=required.filter(h=>!headers.includes(h));
    if(missing.length)throw new Error("Required columns missing: "+missing.join(", "));
+
    uploadedRows=parsed.slice(1).map(row=>({
     role:getValue(row,headers,["Role"]),
     clinic:getValue(row,headers,["Clinic Name"]),
-    agent:getValue(row,headers,["Agent"]),
+    agent:String(getValue(row,headers,["Agent"])).trim(),
     done:number(getValue(row,headers,["Done Consults"])),
     video:number(getValue(row,headers,["Clinic Video Call"])),
     imm:number(getValue(row,headers,["Connected Imm Fdb"])),
     fdb:number(getValue(row,headers,["Fdb"])),
     connected:number(getValue(row,headers,["Connected Fdb"]))
-   })).filter(r=>r.agent.trim()!=="");
-   if(!uploadedRows.length)throw new Error("Employee data not found.");
+   })).filter(r=>r.agent!=="");
+
+   if(!uploadedRows.length)throw new Error("Employee data nahi mila.");
+
    calculateDashboard();
-   renderEmployees();
-   document.getElementById("uploadStatus").textContent=
-    "Success! "+uploadedRows.length+" rows uploaded successfully.";
-  }catch(err){alert("Upload error: "+err.message)}
+   document.getElementById("uploadStatus").innerHTML=
+    '<span class="success">Success! '+uploadedRows.length+' rows uploaded successfully.</span>';
+  }catch(err){
+   document.getElementById("uploadStatus").textContent="Upload Error: "+err.message;
+   alert("Upload Error: "+err.message);
+  }
  };
  reader.readAsText(file);
 }
+
 function calculate(rows){
  return rows.reduce((s,r)=>{
   const audio=Math.max(0,r.done-r.video);
@@ -352,117 +411,165 @@ function calculate(rows){
   return s;
  },{cases:0,audio:0,video:0,imm:0,fdb:0,connected:0,points:0});
 }
+
 function setText(id,value){
  const el=document.getElementById(id);
  if(el)el.textContent=value;
 }
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
 function renderTable(rows){
- if(!rows.length)return "No employee data found.";
- let html="<table><tr><th>Employee</th><th>Consultation</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>FDB</th><th>Connected FDB</th><th>Total Points</th><th>Productivity</th></tr>";
+ if(!rows.length)return "Is category ka data upload nahi hua.";
+
+ let html="<table><thead><tr>"+
+ "<th>Employee</th><th>Consultation</th><th>Audio</th>"+
+ "<th>G-Meet</th><th>Connected Imm FDB</th><th>FDB</th>"+
+ "<th>Connected FDB</th><th>Total Points</th><th>Productivity</th>"+
+ "</tr></thead><tbody>";
+
  rows.forEach(r=>{
   const audio=Math.max(0,r.done-r.video);
   const points=audio*4+r.video*5+r.imm*5+r.connected*4;
+  const productivity=(points/300*100).toFixed(2);
   html+="<tr>"+
   "<td>"+escapeHTML(r.agent)+"</td>"+
   "<td>"+r.done+"</td><td>"+audio+"</td><td>"+r.video+"</td>"+
   "<td>"+r.imm+"</td><td>"+r.fdb+"</td><td>"+r.connected+"</td>"+
-  "<td>"+points+"</td><td>"+(points/300*100).toFixed(2)+"%</td></tr>";
+  "<td>"+points+"</td><td>"+productivity+"%</td></tr>";
  });
- return html+"</table>";
+
+ return html+"</tbody></table>";
 }
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
+
 function calculateDashboard(){
  const pharmacists=uploadedRows.filter(r=>employeeType(r.agent)==="pharmacist");
  const agents=uploadedRows.filter(r=>employeeType(r.agent)==="agent");
  const unknown=uploadedRows.filter(r=>employeeType(r.agent)==="unknown");
+
  const p=calculate(pharmacists);
  const a=calculate(agents);
 
- setText("pCases",p.cases);setText("pCases2",p.cases);
- setText("pAudio",p.audio);setText("pGmeet",p.video);
- setText("pImm",p.imm);setText("pFdb",p.fdb);
- setText("pConnected",p.connected);setText("pPoints",p.points);
+ // PHARMACIST CARDS
+ setText("pCases",p.cases);
+ setText("pCases2",p.cases);
+ setText("pAudio",p.audio);
+ setText("pGmeet",p.video);
+ setText("pImm",p.imm);
+ setText("pFdb",p.fdb);
+ setText("pConnected",p.connected);
+ setText("pPoints",p.points);
+ setText("pPoints2",p.points);
  setText("pProductivity",(p.points/300*100).toFixed(2)+"%");
  setText("pProductivity2",(p.points/300*100).toFixed(2)+"%");
 
- setText("aCases",a.cases);setText("aCases2",a.cases);
- setText("aAudio",a.audio);setText("aGmeet",a.video);
- setText("aFdb",a.fdb);setText("aConnected",a.connected);
+ // RELATIONSHIP EXECUTIVE CARDS
+ setText("aCases",a.cases);
+ setText("aCases2",a.cases);
+ setText("aAudio",a.audio);
+ setText("aGmeet",a.video);
+ setText("aImm",a.imm);
+ setText("aFdb",a.fdb);
+ setText("aConnected",a.connected);
  setText("aPoints",a.points);
+ setText("aPoints2",a.points);
  setText("aProductivity",(a.points/300*100).toFixed(2)+"%");
  setText("aProductivity2",(a.points/300*100).toFixed(2)+"%");
 
+ // EMPLOYEE-WISE GROUPING
  const grouped={};
  uploadedRows.forEach(r=>{
   const key=normalizeName(r.agent);
-  if(!grouped[key])grouped[key]={...r,done:0,video:0,imm:0,fdb:0,connected:0};
+  if(!grouped[key]){
+   grouped[key]={agent:r.agent,done:0,video:0,imm:0,fdb:0,connected:0};
+  }
   const g=grouped[key];
-  g.done+=r.done;g.video+=r.video;g.imm+=r.imm;
-  g.fdb+=r.fdb;g.connected+=r.connected;
+  g.done+=r.done;
+  g.video+=r.video;
+  g.imm+=r.imm;
+  g.fdb+=r.fdb;
+  g.connected+=r.connected;
  });
+
  employeeReport=Object.values(grouped);
- document.getElementById("pharmacistTable").innerHTML=
-  renderTable(employeeReport.filter(r=>employeeType(r.agent)==="pharmacist"));
- document.getElementById("agentTable").innerHTML=
-  renderTable(employeeReport.filter(r=>employeeType(r.agent)==="agent"));
- setText("dataSummary","Total rows: "+uploadedRows.length+
+
+ const pReport=employeeReport.filter(r=>employeeType(r.agent)==="pharmacist");
+ const aReport=employeeReport.filter(r=>employeeType(r.agent)==="agent");
+
+ document.getElementById("pharmacistTable").innerHTML=renderTable(pReport);
+ document.getElementById("agentTable").innerHTML=renderTable(aReport);
+
+ document.getElementById("dataSummary").textContent=
+ "Total rows: "+uploadedRows.length+
  " | Pharmacist rows: "+pharmacists.length+
  " | Relationship Executive rows: "+agents.length+
- " | Unknown employee rows: "+unknown.length);
+ " | Unknown rows: "+unknown.length;
 }
+
 function downloadTemplate(){
- const headers=["Role","Clinic Name","Agent","Ins Calls","Claim Filed",
- "Teledoc Calls","Booked Consults","Done Consults","Cancelled Consults",
- "Cashpor Free Consults","Clinic Total Call","Clinic Video Call",
- "ChkDoc Calls","Imm Fdb","Connected Imm Fdb","Fdb","Connected Fdb"];
+ const headers=[
+ "Role","Clinic Name","Agent","Ins Calls","Claim Filed",
+ "Teledoc Calls","Booked Consults","Done Consults",
+ "Cancelled Consults","Cashpor Free Consults","Clinic Total Call",
+ "Clinic Video Call","ChkDoc Calls","Imm Fdb",
+ "Connected Imm Fdb","Fdb","Connected Fdb"
+ ];
  downloadFile(headers.join(",")+"\n","MSWASTH_CSV_TEMPLATE.csv","text/csv");
 }
+
 function exportReport(){
- if(!employeeReport.length){alert("Please upload CSV data first.");return}
- const headers=["Employee Category","Employee","Total Consultation",
- "Audio Consultation","G-Meet","Connected Imm FDB","FDB",
- "Connected FDB","Total Points","Productivity"];
+ if(!employeeReport.length){
+  alert("Pehle CSV data upload karein.");
+  return;
+ }
+
+ const headers=[
+ "Employee Category","Employee","Total Consultation",
+ "Audio Consultation","G-Meet","Connected Imm FDB",
+ "FDB","Connected FDB","Total Points","Productivity"
+ ];
  const lines=[headers.join(",")];
+
  employeeReport.forEach(r=>{
   const type=employeeType(r.agent);
   const audio=Math.max(0,r.done-r.video);
   const points=audio*4+r.video*5+r.imm*5+r.connected*4;
-  lines.push([type,r.agent,r.done,audio,r.video,r.imm,r.fdb,
-   r.connected,points,(points/300*100).toFixed(2)+"%"]
-   .map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","));
+  const productivity=(points/300*100).toFixed(2)+"%";
+
+  lines.push([
+   type,r.agent,r.done,audio,r.video,r.imm,r.fdb,
+   r.connected,points,productivity
+  ].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","));
  });
- downloadFile("\uFEFF"+lines.join("\n"),"MSWASTH_Employee_Report.csv","text/csv");
+
+ downloadFile("\uFEFF"+lines.join("\n"),
+ "MSWASTH_Employee_Report.csv","text/csv");
 }
+
 function downloadFile(content,name,type){
  const blob=new Blob([content],{type:type+";charset=utf-8"});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
- a.href=url;a.download=name;a.click();
+ a.href=url;
+ a.download=name;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function renderEmployees(){
- const q=(document.getElementById("employeeSearch")?.value||"").toLowerCase();
- const filter=document.getElementById("employeeFilter")?.value||"all";
- let names=[...pharmacistNames.map(n=>({name:n,type:"Pharmacist"})),
- ...agentNames.map(n=>({name:n,type:"Relationship Executive"}))];
- names=names.filter(x=>(filter==="all"||
- (filter==="pharmacist"&&x.type==="Pharmacist")||
- (filter==="agent"&&x.type==="Relationship Executive"))&&
- x.name.toLowerCase().includes(q));
- let html="<table><tr><th>Employee Name</th><th>Category</th></tr>";
- names.forEach(x=>html+="<tr><td>"+escapeHTML(x.name)+"</td><td>"+x.type+"</td></tr>");
- document.getElementById("employeeDirectory").innerHTML=html+"</table>";
-}
-function setAttendance(){
+
+function saveAttendance(){
+ const employee=document.getElementById("attendanceEmployee").value;
  const status=document.getElementById("attendanceStatus").value;
- document.getElementById("attendanceMessage").textContent="Current status: "+status;
+ document.getElementById("attendanceMessage").textContent=
+ employee+" status updated to: "+status+
+ " (Preview only – backend storage not connected).";
 }
-renderEmployees();
-changeRole();
 </script>
+
 </body>
 </html>
