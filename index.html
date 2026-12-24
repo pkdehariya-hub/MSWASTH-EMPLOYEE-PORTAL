@@ -24,7 +24,7 @@ h1{font-size:24px;margin:0 0 8px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px;margin:18px 0 25px}
 .card{background:white;border-radius:10px;padding:19px;box-shadow:0 2px 8px #00000009;border-left:4px solid #ed8425}
 .card small{color:#777;font-size:12px}
-.card h2{font-size:25px;margin:10px 0 0;color:#ed8425}
+.card h2{font-size:25px;margin:10px 0 0;color:#ed8425;overflow-wrap:anywhere}
 .panel{background:white;padding:20px;border-radius:10px;margin:18px 0;box-shadow:0 2px 8px #00000009}
 .panel h3{margin:0 0 15px;font-size:17px}
 button.primary{background:#ed8425;color:white;border:0;padding:11px 18px;border-radius:6px;cursor:pointer;font-weight:bold}
@@ -33,7 +33,7 @@ button.primary:hover{background:#d97317}
 input,select{padding:11px;border:1px solid #ddd;border-radius:6px;font-size:14px;max-width:100%}
 input[type=file]{width:100%;background:#fafafa}
 .table-wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:750px;font-size:13px}
+table{border-collapse:collapse;width:100%;min-width:850px;font-size:13px}
 th{background:#fff0e2;color:#9b5312;text-align:left}
 th,td{padding:12px 10px;border-bottom:1px solid #eee;white-space:nowrap}
 tr:hover td{background:#fffaf5}
@@ -92,12 +92,12 @@ footer{text-align:center;color:#999;padding:20px;font-size:12px}
 <div class="panel">
 <h3>Upload Monthly Employee Data</h3>
 <div class="field">
-<label>Select CSV File</label>
-<input type="file" id="csvFile" accept=".csv">
+<label>Select CSV or Excel File</label>
+<input type="file" id="dataFile" accept=".csv,.xlsx,.xls">
 </div>
-<button class="primary" onclick="uploadCSV()">Upload & Calculate</button>
+<button class="primary" onclick="uploadData()">Upload & Calculate</button>
 <button class="secondary" onclick="downloadTemplate()">Download CSV Template</button>
-<div id="uploadStatus" class="status">Please upload your employee CSV file.</div>
+<div id="uploadStatus" class="status">Please select a CSV or Excel file.</div>
 <div id="dataSummary" class="status">No data uploaded yet.</div>
 </div>
 
@@ -118,6 +118,12 @@ footer{text-align:center;color:#999;padding:20px;font-size:12px}
 <p>Connected FDB × 4 Points</p>
 <p><b>300 Points = 100% Productivity</b></p>
 </div>
+
+<div class="panel">
+<h3>Unknown Employees</h3>
+<p class="subtitle">Names that do not match the saved Pharmacist or Relationship Executive lists.</p>
+<div class="table-wrap" id="unknownTable">Upload data to view unmatched employees.</div>
+</div>
 </section>
 
 <!-- PHARMACIST -->
@@ -136,7 +142,7 @@ footer{text-align:center;color:#999;padding:20px;font-size:12px}
 </div>
 <div class="panel">
 <h3>Pharmacist Employee-wise Report</h3>
-<div class="table-wrap" id="pharmacistTable">Upload CSV data to view report.</div>
+<div class="table-wrap" id="pharmacistTable">Upload CSV or Excel data to view report.</div>
 </div>
 </section>
 
@@ -156,7 +162,7 @@ footer{text-align:center;color:#999;padding:20px;font-size:12px}
 </div>
 <div class="panel">
 <h3>Relationship Executive Employee-wise Report</h3>
-<div class="table-wrap" id="agentTable">Upload CSV data to view report.</div>
+<div class="table-wrap" id="agentTable">Upload CSV or Excel data to view report.</div>
 </div>
 </section>
 
@@ -223,7 +229,7 @@ footer{text-align:center;color:#999;padding:20px;font-size:12px}
 <div class="subtitle">Download employee-wise reports</div>
 <div class="panel">
 <h3>Employee Report Export</h3>
-<p>Upload CSV data first, then download the calculated employee report.</p>
+<p>Upload CSV or Excel data first, then download the calculated employee report.</p>
 <button class="primary" onclick="exportReport()">Download Employee Report CSV</button>
 <button class="secondary" onclick="downloadTemplate()">Download CSV Template</button>
 </div>
@@ -265,11 +271,14 @@ footer{text-align:center;color:#999;padding:20px;font-size:12px}
 
 <footer>Accha Swasthya, M-Swasth Ke Saath</footer>
 
-<script>
-let uploadedRows = [];
-let employeeReport = [];
+<!-- Excel reading library -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
-const pharmacistNames = [
+<script>
+let uploadedRows=[];
+let employeeReport=[];
+
+const pharmacistNames=[
 "Abuzar Akhtar","Anjali Gupta","Ankur Kumar","Atul Kumar",
 "Bhavna Kewat","Hitesh Kumar","Jayshree Choudhary","Kiran Thakur",
 "Mohd Shakib","Nikita Yadav","Piyush Verma","Priya Patidar",
@@ -279,7 +288,7 @@ const pharmacistNames = [
 "Vaishali Sisodiya","Yashwant Singh"
 ];
 
-const agentNames = [
+const agentNames=[
 "Burhan Uddin","Chandrabhanu Sukla","Ashish Yadav","Kamni Muthoot",
 "Monalisa Sahoo","Shalini","Jogender Singh","Md Anas","Renu Gupta",
 "Saurav Pal","Shivam Verma","Pooja Rathore","Puja Chauhan",
@@ -289,17 +298,20 @@ const agentNames = [
 "Jyoti Singh Unit 2","Rajendra Mourya"
 ];
 
+/* NAME NORMALIZATION */
 function normalizeName(name){
- return String(name || "").toLowerCase().replace(/[^a-z0-9]/g,"");
+ return String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 }
 
+/* EMPLOYEE CATEGORY BY NAME */
 function employeeType(name){
  const n=normalizeName(name);
- if(pharmacistNames.some(x=>normalizeName(x)===n)) return "pharmacist";
- if(agentNames.some(x=>normalizeName(x)===n)) return "agent";
+ if(pharmacistNames.some(x=>normalizeName(x)===n))return "pharmacist";
+ if(agentNames.some(x=>normalizeName(x)===n))return "agent";
  return "unknown";
 }
 
+/* NAVIGATION */
 function showPage(id,button){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
@@ -307,107 +319,216 @@ function showPage(id,button){
  button.classList.add("active");
 }
 
+/* ROLE PREVIEW */
 function changeRole(){
  const role=document.getElementById("role").value;
  const messages={
- prahlad:"Prahlad Kumar (MS00048) – Super Admin: Full Data Access",
- amit:"Amit Kumar (MS00045) – RO: Full Data Access",
- anuka:"Anuka Kumari (MS00012) – UH: Full Data Access",
- satansh:"Satansh Yadav (MS00071) – DUH: Full Data Access",
- drso:"DRSO: Only Assigned Relationship Executive Team",
- pharmacistUser:"Pharmacist Executive: Own Data Only",
- agentUser:"Relationship Executive: Own Data Only"
+  prahlad:"Prahlad Kumar (MS00048) – Super Admin: Full Data Access",
+  amit:"Amit Kumar (MS00045) – RO: Full Data Access",
+  anuka:"Anuka Kumari (MS00012) – UH: Full Data Access",
+  satansh:"Satansh Yadav (MS00071) – DUH: Full Data Access",
+  drso:"DRSO: Only Assigned Relationship Executive Team",
+  pharmacistUser:"Pharmacist Executive: Own Data Only",
+  agentUser:"Relationship Executive: Own Data Only"
  };
  document.getElementById("roleInfo").textContent=messages[role];
 }
 
-/* CSV PARSER */
-function parseCSV(text){
- const rows=[];
- let row=[],value="",inside=false;
- for(let i=0;i<text.length;i++){
-  const c=text[i],next=text[i+1];
-  if(c==='"' && inside && next==='"'){value+='"';i++;}
-  else if(c==='"'){inside=!inside;}
-  else if(c==="," && !inside){row.push(value);value="";}
-  else if((c==="\n" || c==="\r") && !inside){
-   if(c==="\r" && next==="\n")i++;
-   row.push(value);
-   if(row.some(v=>v.trim()!==""))rows.push(row);
-   row=[];value="";
-  }else{value+=c;}
+/* HEADER NORMALIZATION */
+function headerKey(value){
+ return String(value||"")
+  .replace(/^\uFEFF/,"")
+  .toLowerCase()
+  .replace(/[^a-z0-9]/g,"");
+}
+
+/* COLUMN ALIASES */
+const headerAliases={
+ agent:["agent","agentname","employeename"],
+ clinic:["clinicname","clinic"],
+ done:["doneconsults","doneconsultation","totalconsultation"],
+ video:["clinicvideocall","videocall","clinicvideocalls"],
+ imm:["connectedimmfdb","connectedimmediatefdb"],
+ fdb:["fdb"],
+ connected:["connectedfdb"]
+};
+
+/* FIND COLUMN */
+function getColumnIndex(headers,key){
+ const aliases=headerAliases[key]||[key];
+ return headers.findIndex(h=>aliases.includes(headerKey(h)));
+}
+
+/* FIND HEADER ROW AUTOMATICALLY */
+function findHeaderRow(rows){
+ let bestIndex=-1;
+ let bestScore=0;
+
+ for(let i=0;i<Math.min(rows.length,40);i++){
+  const headers=rows[i].map(headerKey);
+  let score=0;
+
+  if(getColumnIndex(headers,"agent")!==-1)score+=3;
+  if(getColumnIndex(headers,"done")!==-1)score+=3;
+  if(getColumnIndex(headers,"video")!==-1)score+=1;
+  if(getColumnIndex(headers,"imm")!==-1)score+=1;
+  if(getColumnIndex(headers,"fdb")!==-1)score+=1;
+  if(getColumnIndex(headers,"connected")!==-1)score+=1;
+
+  if(score>bestScore){
+   bestScore=score;
+   bestIndex=i;
+  }
  }
- row.push(value);
- if(row.some(v=>v.trim()!==""))rows.push(row);
- return rows;
+ return bestScore>=6?bestIndex:-1;
 }
 
-function cleanHeader(v){
- return String(v||"").replace(/^\uFEFF/,"").trim().toLowerCase();
+/* READ CELL */
+function readCell(row,headers,key){
+ const index=getColumnIndex(headers,key);
+ return index<0?"":row[index]??"";
 }
 
-function getValue(row,headers,names){
- for(const name of names){
-  const index=headers.indexOf(cleanHeader(name));
-  if(index!==-1)return row[index]??"";
- }
- return "";
-}
-
+/* NUMBER CONVERSION */
 function number(value){
  const n=Number(String(value||"0").replace(/,/g,"").trim());
  return Number.isFinite(n)?n:0;
 }
 
-function uploadCSV(){
- const file=document.getElementById("csvFile").files[0];
- if(!file){alert("Please select a CSV file first.");return;}
+/* CSV READER */
+function parseCSV(text){
+ const rows=[];
+ let row=[],value="",inside=false;
+
+ for(let i=0;i<text.length;i++){
+  const c=text[i],next=text[i+1];
+
+  if(c==='"'&&inside&&next==='"'){
+   value+='"';i++;
+  }else if(c==='"'){
+   inside=!inside;
+  }else if(c===","&&!inside){
+   row.push(value);value="";
+  }else if((c==="\n"||c==="\r")&&!inside){
+   if(c==="\r"&&next==="\n")i++;
+   row.push(value);
+   if(row.some(v=>String(v).trim()!==""))rows.push(row);
+   row=[];value="";
+  }else{
+   value+=c;
+  }
+ }
+ row.push(value);
+ if(row.some(v=>String(v).trim()!==""))rows.push(row);
+ return rows;
+}
+
+/* PROCESS CSV OR EXCEL ROWS */
+function processUploadedRows(rows){
+ const headerIndex=findHeaderRow(rows);
+
+ if(headerIndex===-1){
+  throw new Error("Headings nahi mili. Agent aur Done Consults columns check karein.");
+ }
+
+ const headers=rows[headerIndex].map(headerKey);
+
+ uploadedRows=rows.slice(headerIndex+1).map(row=>({
+  role:"",
+  clinic:readCell(row,headers,"clinic"),
+  agent:String(readCell(row,headers,"agent")||"").trim(),
+  done:number(readCell(row,headers,"done")),
+  video:number(readCell(row,headers,"video")),
+  imm:number(readCell(row,headers,"imm")),
+  fdb:number(readCell(row,headers,"fdb")),
+  connected:number(readCell(row,headers,"connected"))
+ })).filter(r=>r.agent!=="");
+
+ if(!uploadedRows.length){
+  throw new Error("Employee data nahi mila.");
+ }
+
+ calculateDashboard();
+
+ document.getElementById("uploadStatus").innerHTML=
+  '<span class="success">Success! '+uploadedRows.length+
+  ' rows uploaded successfully.</span>';
+
+ document.getElementById("dataSummary").textContent=
+  "Headings found in Row "+(headerIndex+1)+
+  " | Total uploaded rows: "+uploadedRows.length;
+}
+
+/* CSV + EXCEL UPLOAD */
+function uploadData(){
+ const file=document.getElementById("dataFile").files[0];
+
+ if(!file){
+  alert("Please select CSV or Excel file.");
+  return;
+ }
+
+ const extension=file.name.split(".").pop().toLowerCase();
+
+ if(!["csv","xlsx","xls"].includes(extension)){
+  alert("Only CSV, XLSX and XLS files are supported.");
+  return;
+ }
 
  const reader=new FileReader();
+
  reader.onload=function(e){
   try{
-   const parsed=parseCSV(e.target.result);
-   if(parsed.length<2)throw new Error("CSV file mein data nahi mila.");
+   let rows=[];
 
-   const headers=parsed[0].map(cleanHeader);
-   const required=["agent","done consults","clinic video call","connected imm fdb","fdb","connected fdb"];
-   const missing=required.filter(h=>!headers.includes(h));
-   if(missing.length)throw new Error("Required columns missing: "+missing.join(", "));
+   if(extension==="csv"){
+    rows=parseCSV(e.target.result);
+   }else{
+    if(typeof XLSX==="undefined"){
+     throw new Error("Excel library load nahi hui. Internet connection check karein.");
+    }
 
-   uploadedRows=parsed.slice(1).map(row=>({
-    role:getValue(row,headers,["Role"]),
-    clinic:getValue(row,headers,["Clinic Name"]),
-    agent:String(getValue(row,headers,["Agent"])).trim(),
-    done:number(getValue(row,headers,["Done Consults"])),
-    video:number(getValue(row,headers,["Clinic Video Call"])),
-    imm:number(getValue(row,headers,["Connected Imm Fdb"])),
-    fdb:number(getValue(row,headers,["Fdb"])),
-    connected:number(getValue(row,headers,["Connected Fdb"]))
-   })).filter(r=>r.agent!=="");
+    const workbook=XLSX.read(e.target.result,{type:"array"});
+    const sheet=workbook.Sheets[workbook.SheetNames[0]];
 
-   if(!uploadedRows.length)throw new Error("Employee data nahi mila.");
+    rows=XLSX.utils.sheet_to_json(sheet,{
+     header:1,
+     defval:"",
+     raw:false
+    });
+   }
 
-   calculateDashboard();
-   document.getElementById("uploadStatus").innerHTML=
-    '<span class="success">Success! '+uploadedRows.length+' rows uploaded successfully.</span>';
+   processUploadedRows(rows);
+
   }catch(err){
-   document.getElementById("uploadStatus").textContent="Upload Error: "+err.message;
+   document.getElementById("uploadStatus").textContent=
+    "Upload Error: "+err.message;
    alert("Upload Error: "+err.message);
   }
  };
- reader.readAsText(file);
+
+ if(extension==="csv"){
+  reader.readAsText(file);
+ }else{
+  reader.readAsArrayBuffer(file);
+ }
 }
 
+/* PRODUCTIVITY CALCULATION */
 function calculate(rows){
  return rows.reduce((s,r)=>{
   const audio=Math.max(0,r.done-r.video);
+
   s.cases+=r.done;
   s.audio+=audio;
   s.video+=r.video;
   s.imm+=r.imm;
   s.fdb+=r.fdb;
   s.connected+=r.connected;
+
+  /* SAME FORMULA FOR BOTH EMPLOYEE CATEGORIES */
   s.points+=audio*4+r.video*5+r.imm*5+r.connected*4;
+
   return s;
  },{cases:0,audio:0,video:0,imm:0,fdb:0,connected:0,points:0});
 }
@@ -419,33 +540,52 @@ function setText(id,value){
 
 function escapeHTML(value){
  return String(value).replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  }[c]));
 }
 
+/* EMPLOYEE TABLE */
 function renderTable(rows){
  if(!rows.length)return "Is category ka data upload nahi hua.";
 
  let html="<table><thead><tr>"+
- "<th>Employee</th><th>Consultation</th><th>Audio</th>"+
- "<th>G-Meet</th><th>Connected Imm FDB</th><th>FDB</th>"+
- "<th>Connected FDB</th><th>Total Points</th><th>Productivity</th>"+
+ "<th>Employee</th>"+
+ "<th>Consultation</th>"+
+ "<th>Audio</th>"+
+ "<th>G-Meet</th>"+
+ "<th>Connected Imm FDB</th>"+
+ "<th>FDB</th>"+
+ "<th>Connected FDB</th>"+
+ "<th>Total Points</th>"+
+ "<th>Productivity</th>"+
  "</tr></thead><tbody>";
 
  rows.forEach(r=>{
   const audio=Math.max(0,r.done-r.video);
   const points=audio*4+r.video*5+r.imm*5+r.connected*4;
   const productivity=(points/300*100).toFixed(2);
+
   html+="<tr>"+
   "<td>"+escapeHTML(r.agent)+"</td>"+
-  "<td>"+r.done+"</td><td>"+audio+"</td><td>"+r.video+"</td>"+
-  "<td>"+r.imm+"</td><td>"+r.fdb+"</td><td>"+r.connected+"</td>"+
-  "<td>"+points+"</td><td>"+productivity+"%</td></tr>";
+  "<td>"+r.done+"</td>"+
+  "<td>"+audio+"</td>"+
+  "<td>"+r.video+"</td>"+
+  "<td>"+r.imm+"</td>"+
+  "<td>"+r.fdb+"</td>"+
+  "<td>"+r.connected+"</td>"+
+  "<td>"+points+"</td>"+
+  "<td>"+productivity+"%</td>"+
+  "</tr>";
  });
 
  return html+"</tbody></table>";
 }
 
+/* MAIN DASHBOARD CALCULATION */
 function calculateDashboard(){
  const pharmacists=uploadedRows.filter(r=>employeeType(r.agent)==="pharmacist");
  const agents=uploadedRows.filter(r=>employeeType(r.agent)==="agent");
@@ -454,7 +594,7 @@ function calculateDashboard(){
  const p=calculate(pharmacists);
  const a=calculate(agents);
 
- // PHARMACIST CARDS
+ /* PHARMACIST CARDS */
  setText("pCases",p.cases);
  setText("pCases2",p.cases);
  setText("pAudio",p.audio);
@@ -467,7 +607,7 @@ function calculateDashboard(){
  setText("pProductivity",(p.points/300*100).toFixed(2)+"%");
  setText("pProductivity2",(p.points/300*100).toFixed(2)+"%");
 
- // RELATIONSHIP EXECUTIVE CARDS
+ /* RELATIONSHIP EXECUTIVE CARDS */
  setText("aCases",a.cases);
  setText("aCases2",a.cases);
  setText("aAudio",a.audio);
@@ -480,13 +620,23 @@ function calculateDashboard(){
  setText("aProductivity",(a.points/300*100).toFixed(2)+"%");
  setText("aProductivity2",(a.points/300*100).toFixed(2)+"%");
 
- // EMPLOYEE-WISE GROUPING
+ /* EMPLOYEE-WISE GROUPING */
  const grouped={};
+
  uploadedRows.forEach(r=>{
   const key=normalizeName(r.agent);
+
   if(!grouped[key]){
-   grouped[key]={agent:r.agent,done:0,video:0,imm:0,fdb:0,connected:0};
+   grouped[key]={
+    agent:r.agent,
+    done:0,
+    video:0,
+    imm:0,
+    fdb:0,
+    connected:0
+   };
   }
+
   const g=grouped[key];
   g.done+=r.done;
   g.video+=r.video;
@@ -499,39 +649,46 @@ function calculateDashboard(){
 
  const pReport=employeeReport.filter(r=>employeeType(r.agent)==="pharmacist");
  const aReport=employeeReport.filter(r=>employeeType(r.agent)==="agent");
+ const unknownReport=employeeReport.filter(r=>employeeType(r.agent)==="unknown");
 
  document.getElementById("pharmacistTable").innerHTML=renderTable(pReport);
  document.getElementById("agentTable").innerHTML=renderTable(aReport);
+ document.getElementById("unknownTable").innerHTML=renderTable(unknownReport);
 
  document.getElementById("dataSummary").textContent=
- "Total rows: "+uploadedRows.length+
- " | Pharmacist rows: "+pharmacists.length+
- " | Relationship Executive rows: "+agents.length+
- " | Unknown rows: "+unknown.length;
+  "Total rows: "+uploadedRows.length+
+  " | Pharmacist rows: "+pharmacists.length+
+  " | Relationship Executive rows: "+agents.length+
+  " | Unknown rows: "+unknown.length+
+  " | Unique employees: "+employeeReport.length;
 }
 
+/* DOWNLOAD TEMPLATE */
 function downloadTemplate(){
  const headers=[
- "Role","Clinic Name","Agent","Ins Calls","Claim Filed",
- "Teledoc Calls","Booked Consults","Done Consults",
- "Cancelled Consults","Cashpor Free Consults","Clinic Total Call",
- "Clinic Video Call","ChkDoc Calls","Imm Fdb",
- "Connected Imm Fdb","Fdb","Connected Fdb"
+  "Role","Clinic Name","Agent","Ins Calls","Claim Filed",
+  "Teledoc Calls","Booked Consults","Done Consults",
+  "Cancelled Consults","Cashpor Free Consults",
+  "Clinic Total Call","Clinic Video Call","ChkDoc Calls",
+  "Imm Fdb","Connected Imm Fdb","Fdb","Connected Fdb"
  ];
+
  downloadFile(headers.join(",")+"\n","MSWASTH_CSV_TEMPLATE.csv","text/csv");
 }
 
+/* EXPORT EMPLOYEE REPORT */
 function exportReport(){
  if(!employeeReport.length){
-  alert("Pehle CSV data upload karein.");
+  alert("Pehle CSV ya Excel data upload karein.");
   return;
  }
 
  const headers=[
- "Employee Category","Employee","Total Consultation",
- "Audio Consultation","G-Meet","Connected Imm FDB",
- "FDB","Connected FDB","Total Points","Productivity"
+  "Employee Category","Employee","Total Consultation",
+  "Audio Consultation","G-Meet","Connected Imm FDB",
+  "FDB","Connected FDB","Total Points","Productivity"
  ];
+
  const lines=[headers.join(",")];
 
  employeeReport.forEach(r=>{
@@ -541,33 +698,41 @@ function exportReport(){
   const productivity=(points/300*100).toFixed(2)+"%";
 
   lines.push([
-   type,r.agent,r.done,audio,r.video,r.imm,r.fdb,
-   r.connected,points,productivity
+   type,r.agent,r.done,audio,r.video,r.imm,
+   r.fdb,r.connected,points,productivity
   ].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","));
  });
 
- downloadFile("\uFEFF"+lines.join("\n"),
- "MSWASTH_Employee_Report.csv","text/csv");
+ downloadFile(
+  "\uFEFF"+lines.join("\n"),
+  "MSWASTH_Employee_Report.csv",
+  "text/csv"
+ );
 }
 
+/* DOWNLOAD FILE */
 function downloadFile(content,name,type){
  const blob=new Blob([content],{type:type+";charset=utf-8"});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
+
  a.href=url;
  a.download=name;
  document.body.appendChild(a);
  a.click();
  a.remove();
+
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
+/* ATTENDANCE PREVIEW */
 function saveAttendance(){
  const employee=document.getElementById("attendanceEmployee").value;
  const status=document.getElementById("attendanceStatus").value;
+
  document.getElementById("attendanceMessage").textContent=
- employee+" status updated to: "+status+
- " (Preview only – backend storage not connected).";
+  employee+" status updated to: "+status+
+  " (Preview only – backend storage not connected).";
 }
 </script>
 
