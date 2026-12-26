@@ -48,7 +48,7 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <h2 class="section-title">Dashboard</h2>
 <div class="panel"><h3>Dashboard Filters</h3><div class="row">
 <label>Number of Days <input type="number" id="filterDays" min="1" step="1" value="1" placeholder="e.g. 10" style="width:115px" oninput="renderAll()"></label>
-<label>Team / DRSO <select id="globalDrso" onchange="renderAll()"><option value="all">All Teams</option><option>Shivam Saxena</option><option>Jitendra Kumar</option><option>Dipti</option><option>Ishant Gandhi</option><option>Ravi Kumar</option><option>Anuka Kumari</option><option>Satansh Yadav</option></select></label>
+<label>Team / DRSO / UH <select id="globalDrso" onchange="renderAll()"><option value="all">All Teams</option><optgroup label="DRSO Teams"><option>Shivam Saxena</option><option>Jitendra Kumar</option><option>Dipti</option><option>Ishant Gandhi</option><option>Ravi Kumar</option></optgroup><optgroup label="UH - Pharmacist"><option value="Anuka Kumari">Anuka Kumari (UH)</option><option value="Satansh Yadav">Satansh Yadav (UH)</option></optgroup></select></label>
 <label>Employee Type <select id="globalType" onchange="renderAll()"><option value="all">All Employees</option><option value="Pharmacist">Pharmacist</option><option value="Relationship">Agent</option></select></label>
 <button class="secondary" onclick="clearFilters()">Clear Filters</button>
 </div><p class="muted" id="dateFilterNote">Number of Days sirf productivity target (300 points × days) ke liye hai. Excel mein Date column nahi hai, isliye actual daily cases filter nahi honge.</p></div>
@@ -56,6 +56,12 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 </div>
 <div class="panel"><h3>Agent-wise Performance</h3><p class="muted">Har agent ka alag cases, G-Meet, FDB aur productivity data.</p><div class="table-wrap" id="agentWiseTable"></div></div>
 <div class="panel"><h3>DRSO-wise Performance Summary</h3><p class="muted">Har DRSO team ke total cases, agent count aur average productivity.</p><div class="table-wrap" id="drsoWiseTable"></div></div>
+<div class="panel"><h3>Productivity Charts — High to Low</h3>
+<p class="muted">Charts yahin Dashboard par upload ke baad dikhengi. UH filter par Pharmacist chart, DRSO filter par us team ka Agent chart; DRSO comparison hamesha paanchon teams ka rahega.</p>
+<h4>Pharmacist Productivity — High to Low</h4><div class="chart-wrap"><canvas id="pharmacistChart" height="420"></canvas></div>
+<h4>Agent Productivity — High to Low</h4><div class="chart-wrap"><canvas id="agentChart" height="460"></canvas></div>
+<h4>5 DRSO Team Comparison — Average Productivity High to Low</h4><div class="chart-wrap"><canvas id="drsoCompareChart" height="300"></canvas></div>
+<p class="muted">Productivity = Total Points ÷ (300 × Number of Days) × 100. DRSO comparison mein team ke data wale Agents ki average productivity compare hoti hai.</p></div>
 <div class="panel"><h3>Upload Employee Data</h3><div class="row">
 <input type="file" id="dataFile" accept=".csv,.xlsx,.xls">
 <button class="primary" onclick="uploadData()">Upload Data</button>
@@ -123,12 +129,7 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <button class="primary" onclick="exportReport('Relationship')">Relationship CSV</button>
 
 <button class="secondary" onclick="downloadTemplate()">Download Template</button></div></div>
-<div class="panel"><h3>Productivity Charts — High to Low</h3>
-<p class="muted">Pharmacist aur Agent ke charts alag-alag hain. DRSO comparison mein paanchon DRSO teams ek saath high-to-low order mein dikhengi.</p>
-<h4>Pharmacist Productivity — High to Low</h4><div class="chart-wrap"><canvas id="pharmacistChart" height="420"></canvas></div>
-<h4>Agent Productivity — High to Low</h4><div class="chart-wrap"><canvas id="agentChart" height="460"></canvas></div>
-<h4>5 DRSO Team Comparison — Average Productivity High to Low</h4><div class="chart-wrap"><canvas id="drsoCompareChart" height="300"></canvas></div>
-<p class="muted">Productivity = Total Points ÷ (300 × Number of Days) × 100. DRSO comparison mein har team ke listed Agents ki average productivity compare hoti hai.</p></div>
+<div class="panel"><h3>Productivity Charts</h3><p class="muted">Charts Dashboard page par hain. Dashboard filters se Pharmacist / Agent charts filter karein; DRSO comparison mein paanchon teams ka rank dikhega.</p></div>
 </section>
 <section id="employees" class="page">
 <h2 class="section-title">Employee Management</h2>
@@ -189,7 +190,8 @@ if(id==="drso")renderDRSO();
 if(id==="uh")renderUH();
 if(id==="employees")renderEmployees();
 if(id==="attendance")renderAttendance();
-if(id==="reports"){renderUnknown();renderCharts();}
+if(id==="reports"){renderUnknown();}
+if(id==="dashboard"){renderCharts();}
 if(id==="activity")renderActivity();
 }
 
@@ -400,7 +402,8 @@ function renderDashboardBreakdowns(){
  }).filter(x=>(teamFilter==="all"||teamFilter===x.name)&&typeFilter!=="Pharmacist");
  if((teamFilter==="all"||teamFilter==="Anuka Kumari"||teamFilter==="Satansh Yadav")&&typeFilter!=="Relationship"){
   let list=filteredReport.filter(x=>x.type==="Pharmacist");
-  teams.push({name:"Pharmacists (Anuka / Satansh)",count:list.length,cases:total(list,"cases"),audio:total(list,"audio"),video:total(list,"video"),imm:total(list,"imm"),fdbTotal:total(list,"fdbTotal"),fdb:total(list,"fdb"),points:total(list,"points"),avg:productivity(list)});
+  const uhLabel=teamFilter==="all"?"UH Pharmacists (Anuka / Satansh)":teamFilter+" (UH)";
+  teams.push({name:uhLabel,count:list.length,cases:total(list,"cases"),audio:total(list,"audio"),video:total(list,"video"),imm:total(list,"imm"),fdbTotal:total(list,"fdbTotal"),fdb:total(list,"fdb"),points:total(list,"points"),avg:productivity(list)});
  }
  teams.sort((a,b)=>b.avg-a.avg);
  let dh="<table><thead><tr><th>DRSO / Team</th><th>Employees with Data</th><th>Total Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Total Points</th><th>Average Productivity</th></tr></thead><tbody>";
@@ -493,7 +496,7 @@ function drawHorizontalChart(id,data,caption){
  const rowH=27,top=35,left=190,right=65,height=Math.max(150,top+data.length*rowH+18),width=Math.max(620,(canvas.parentElement?.clientWidth||800));
  canvas.width=width;canvas.height=height;canvas.style.width=width+"px";canvas.style.height=height+"px";
  const ctx=canvas.getContext("2d");ctx.clearRect(0,0,width,height);ctx.fillStyle="#6b625b";ctx.font="12px Arial";ctx.fillText(caption,left,18);
- if(!data.length){ctx.fillStyle="#888";ctx.fillText("No matching team data. Upload Agent Stats Excel.",left,60);return;}
+ if(!data.length){ctx.fillStyle="#888";ctx.fillText("No matching employee data. Pehle Agent Stats Excel upload karein.",left,60);return;}
  const max=Math.max(100,...data.map(x=>x.value));const plotW=width-left-right;
  data.forEach((d,i)=>{let y=top+i*rowH;ctx.fillStyle="#5c5148";ctx.textAlign="right";ctx.fillText(d.label.length>25?d.label.slice(0,23)+"…":d.label,left-10,y+14);ctx.textAlign="left";ctx.fillStyle="#f5e5d7";ctx.fillRect(left,y,plotW,15);ctx.fillStyle="#ed8425";ctx.fillRect(left,y,Math.max(1,plotW*Math.max(0,d.value)/max),15);ctx.fillStyle="#443a32";ctx.fillText(d.value.toFixed(1)+"%",left+plotW+8,y+13);});
 }
@@ -644,6 +647,7 @@ csvDownload(r,"MSWASTH_Agent_Activity_Report.csv");
 }
 
 renderAll();
+window.addEventListener("resize",()=>{if(document.getElementById("dashboard")?.classList.contains("active"))renderCharts();});
 renderAttendance();
 renderUnknown();
 renderActivity();
