@@ -49,7 +49,6 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <button onclick="showPage('reports',this)">Reports & Excel</button>
 <button onclick="showPage('employees',this)">Employee Management</button>
 <button onclick="showPage('activity',this)">Agent Activity Tracking</button>
-<button onclick="showPage('universalExcel',this)">Universal Excel Viewer</button>
 </aside>
 <main>
 <section id="dashboard" class="page active">
@@ -60,8 +59,7 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <label>Employee Type <select id="globalType" onchange="renderAll()"><option value="all">All Employees</option><option value="Pharmacist">Pharmacist</option><option value="Relationship">Agent</option></select></label>
 <button class="secondary" onclick="clearFilters()">Clear Filters</button>
 </div><p class="muted" id="dateFilterNote">Number of Days sirf productivity target (300 points × days) ke liye hai. Excel mein Date column nahi hai, isliye actual daily cases filter nahi honge.</p></div>
-<div class="cards" id="dashboardCards">
-</div>
+<div class="cards" id="dashboardCards"></div>
 <div class="panel"><h3>Agent-wise Performance</h3><p class="muted">Har agent ka alag cases, G-Meet, FDB aur productivity data.</p><div class="table-wrap" id="agentWiseTable"></div></div>
 <div class="panel"><h3>DRSO-wise Performance Summary</h3><p class="muted">Har DRSO team ke total cases, agent count aur average productivity.</p><div class="table-wrap" id="drsoWiseTable"></div></div>
 <div class="panel"><h3>Productivity Charts — High to Low</h3>
@@ -70,7 +68,6 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <h4>Agent Productivity — High to Low</h4><div class="chart-wrap"><div id="agentChart" class="chart-list"></div></div>
 <h4>5 DRSO Team Comparison — Average Productivity High to Low</h4><div class="chart-wrap"><div id="drsoCompareChart" class="chart-list"></div></div>
 <p class="muted">Productivity = Total Points ÷ (300 × Number of Days) × 100. DRSO comparison mein team ke data wale Agents ki average productivity compare hoti hai.</p></div>
-
 <div style="display:none"><span id="totalRecords">0</span><span id="totalConsultations">0</span></div><div class="panel"><h3>Upload Summary</h3><p id="uploadSummary" class="muted">Abhi koi file upload nahi hui hai.</p></div>
 </section>
 <section id="pharmacist" class="page">
@@ -129,7 +126,6 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <button class="primary" onclick="exportReport('all')">All Employees CSV</button>
 <button class="primary" onclick="exportReport('Pharmacist')">Pharmacist CSV</button>
 <button class="primary" onclick="exportReport('Relationship')">Relationship CSV</button>
-
 <button class="secondary" onclick="downloadTemplate()">Download Template</button></div></div>
 <div class="panel"><h3>Productivity Charts</h3><p class="muted">Charts Dashboard page par hain. Dashboard filters se Pharmacist / Agent charts filter karein; DRSO comparison mein paanchon teams ka rank dikhega.</p></div>
 </section>
@@ -138,14 +134,6 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <div class="panel"><h3>Employee List</h3>
 <input placeholder="Search employee..." oninput="renderEmployees(this.value)">
 <div class="table-wrap" id="employeeTable"></div></div>
-</section>
-<section id="universalExcel" class="page">
-<h2 class="section-title">Universal Excel Dashboard</h2>
-<div class="panel"><h3>Upload Any Other Excel</h3><div class="row">
-<input type="file" id="universalFile" accept=".xlsx,.xls,.csv">
-<button class="primary" onclick="uploadUniversalExcel()">Upload & Analyse</button>
-</div><p class="muted">Attendance, MIS, Stock, Booking ya kisi bhi doosre Excel ko yahan upload karein. Agent Stats aur Pharmacist ka existing performance dashboard alag hi rahega.</p><div id="universalMessage"></div></div>
-<div id="universalResult" style="display:none"><div class="panel"><h3 id="universalTitle">Excel Dashboard</h3><p class="muted" id="universalMeta"></p></div><div class="cards" id="universalCards"></div><div class="panel"><h3>Uploaded Excel Data</h3><div class="table-wrap" id="universalTable"></div></div></div>
 </section>
 <section id="activity" class="page">
 <h2 class="section-title">Agent Activity Tracking</h2>
@@ -216,7 +204,7 @@ function classify(name){
  const canonical=canonicalName(name);
  if(pharmacistNames.some(x=>normalize(x)===normalize(canonical)))return{name:canonical,type:"Pharmacist"};
  if(relationshipNames.some(x=>normalize(x)===normalize(canonical)))return{name:canonical,type:"Relationship"};
- return null; // Only the user's own 25 pharmacists + 27 DRSO agents are included.
+ return null;
 }
 
 function parseCSV(text){
@@ -289,65 +277,6 @@ processRows(rows);
 msg.innerHTML='<p class="success">New file uploaded successfully! '+rows.length+' rows checked.</p>';
 document.getElementById("dataFile").value="";
 }catch(e){msg.innerHTML='<p class="error">Upload Error: '+esc(e.message)+'</p>'}
-}
-
-function detectUniversalType(headers){
- const h=headers.map(normalize).join('|');
- if(/attendance|present|absent|leave|punchin|punchout|checkin|checkout|workingdays|attendancedate/.test(h))return 'Attendance';
- if(/medicine|medicinename|drugname|stock|closingstock|openingstock|quantity|qty|batchno|expirydate|stockvalue/.test(h))return 'Stock';
- if(/bookedconsult|bookingstatus|bookingdate|pendingbooking|completedbooking|cancelledbooking|appointmentstatus/.test(h))return 'Booking';
- if(/mis|target|achievement|branchname|regionname|collection|disbursement|portfolio|overdue|par/.test(h))return 'MIS';
- return 'General Excel';
-}
-function findUniversalHeader(matrix){
- let best=-1,scoreBest=0;
- for(let i=0;i<Math.min(matrix.length,60);i++){
-  let h=(matrix[i]||[]).map(normalize).filter(Boolean),score=h.length;
-  if(h.length>=2&&score>scoreBest){scoreBest=score;best=i;}
- }
- return best;
-}
-function universalFormat(v){
- if(v instanceof Date&&!isNaN(v))return v.toLocaleDateString('en-IN');
- if(typeof v==='number')return Number.isInteger(v)?v:v.toLocaleString('en-IN',{maximumFractionDigits:2});
- return clean(v);
-}
-function renderUniversal(rows,headers,type,fileName,sheetName){
- const result=document.getElementById('universalResult');result.style.display='block';
- document.getElementById('universalTitle').textContent=type+' Dashboard';
- document.getElementById('universalMeta').textContent='File: '+fileName+' | Sheet: '+sheetName+' | Records: '+rows.length+' | Columns: '+headers.length;
- const cards=[];
- cards.push(['Total Records',rows.length]);cards.push(['Total Columns',headers.length]);
- const keys=headers.map(h=>({raw:h,n:normalize(h)}));
- const numeric=[];
- keys.forEach(k=>{let vals=rows.map(r=>r[k.raw]).filter(v=>v!==''&&v!==null&&v!==undefined).map(v=>typeof v==='number'?v:Number(String(v).replace(/[,₹%]/g,''))).filter(Number.isFinite);if(vals.length&&vals.length>=Math.max(2,rows.length*.25))numeric.push({name:k.raw,total:vals.reduce((a,b)=>a+b,0),count:vals.length});});
- const preferred=type==='Attendance'?/present|absent|leave|workingdays|attendance/ : type==='Stock'?/quantity|qty|stock|value|amount|shortage|expiry/ : type==='Booking'?/booked|completed|pending|cancelled|consult/ : /target|achiev|total|amount|value|count|case|sale|collection|disbursement/;
- numeric.filter(x=>preferred.test(normalize(x.name))).slice(0,6).forEach(x=>cards.push([x.name,x.total.toLocaleString('en-IN',{maximumFractionDigits:2})]));
- if(cards.length===2)numeric.slice(0,4).forEach(x=>cards.push([x.name,x.total.toLocaleString('en-IN',{maximumFractionDigits:2})]));
- document.getElementById('universalCards').innerHTML=cards.map(c=>'<div class="card"><small>'+esc(c[0])+'</small><h2>'+esc(c[1])+'</h2></div>').join('');
- let shown=headers.slice(0,30),html='<table><thead><tr>'+shown.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>';
- rows.slice(0,1000).forEach(r=>{html+='<tr>'+shown.map(h=>'<td>'+esc(universalFormat(r[h]))+'</td>').join('')+'</tr>';});
- html+='</tbody></table>';document.getElementById('universalTable').innerHTML=html;
-}
-async function uploadUniversalExcel(){
- const file=document.getElementById('universalFile').files[0],msg=document.getElementById('universalMessage');
- if(!file){msg.innerHTML='<p class="error">Pehle Excel/CSV file select karein.</p>';return;}
- msg.textContent='Excel analyse ho rahi hai...';
- try{
-  let matrix=[],sheetName='CSV';const ext=file.name.split('.').pop().toLowerCase();
-  if(ext==='csv')matrix=parseCSV(await file.text());
-  else if(ext==='xlsx'||ext==='xls'){
-   const wb=await readWorkbook(file);let best=null;
-   for(const sn of wb.SheetNames){const m=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true});const hi=findUniversalHeader(m);if(hi>=0&&(!best||m[hi].filter(x=>clean(x)).length>best.matrix[best.header].filter(x=>clean(x)).length))best={matrix:m,header:hi,sheet:sn};}
-   if(!best)throw Error('Excel mein readable column headings nahi mile.');matrix=best.matrix;sheetName=best.sheet;
-  }else throw Error('CSV, XLSX ya XLS file upload karein.');
-  const hi=findUniversalHeader(matrix);if(hi<0)throw Error('Column headings nahi mile.');
-  const headers=(matrix[hi]||[]).map((v,i)=>clean(v)||('Column '+(i+1)));
-  const rows=matrix.slice(hi+1).filter(r=>r.some(v=>clean(v)!=='')).map(r=>{let o={};headers.forEach((h,i)=>o[h]=r[i]??'');return o;});
-  if(!rows.length)throw Error('Heading ke neeche data nahi mila.');
-  const type=detectUniversalType(headers);renderUniversal(rows,headers,type,file.name,sheetName);
-  msg.innerHTML='<p class="success">'+esc(type)+' file successfully read. '+rows.length+' records display ho rahe hain.</p>';document.getElementById('universalFile').value='';
- }catch(e){msg.innerHTML='<p class="error">Upload Error: '+esc(e.message)+'</p>';}
 }
 
 function parseReportDate(v){
@@ -467,7 +396,6 @@ function renderDashboardBreakdowns(){
  agents.forEach(x=>{ah+="<tr><td>"+esc(x.name)+"</td><td>"+esc(x.drso)+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td class=\""+performanceClass(x.productivity,agentMax)+"\">"+x.productivity.toFixed(2)+"%</td></tr>";});
  if(!agents.length)ah+='<tr><td colspan="11">Selected filter mein Agent records nahi hain.</td></tr>';
  document.getElementById("agentWiseTable").innerHTML=ah+"</tbody></table>";
- // DRSO comparison is deliberately independent of dashboard filters: always show all five teams.
  const all=aggregateEmployees(employeeReport);
  let teams=Object.keys(drsoTeams).map(d=>{
   let list=drsoTeams[d].members.map(m=>all.find(x=>normalize(x.name)===normalize(canonicalName(m[0])))).filter(x=>x&&x.rows>0);
@@ -497,24 +425,28 @@ document.getElementById(type==="pharmacist"?"pharmacistTable":"relationshipTable
 }
 
 function renderDRSO(){
- let globalSel=document.getElementById("globalDrso")?.value||"all";let sel=document.getElementById("drsoSelect")?.value||"all";if(globalSel!=="all"&&drsoTeams[globalSel])sel=globalSel;
+ let globalSel=document.getElementById("globalDrso")?.value||"all";
+ let sel=document.getElementById("drsoSelect")?.value||"all";
+ if(globalSel!=="all"&&drsoTeams[globalSel])sel=globalSel;
  let members=[];
- if(sel==="Anuka Kumari"||sel==="Satansh Yadav"){
-  pharmacistNames.forEach(n=>{let r=getRecord(n);members.push({...r,name:n,id:pharmacistIDs[n],type:"Pharmacist",drso:sel});});
- }else{
-  let names=sel==="all"?Object.keys(drsoTeams):[sel];
-  names.forEach(d=>drsoTeams[d].members.forEach(m=>{let r=getRecord(m[0]);members.push({...r,name:canonicalName(m[0]),id:m[1],type:"Relationship",drso:d});}));
- }
- let p=members.filter(x=>x.type==="Pharmacist"),a=members.filter(x=>x.type==="Relationship");
- document.getElementById("drsoSummary").innerHTML="<b>"+(sel==="all"?"All DRSO Teams":esc(sel))+"</b> | Pharmacists: "+p.length+" | DRSO Agents: "+a.length;
- document.getElementById("drsoPharmaCards").innerHTML=cardsHTML(p);
- document.getElementById("drsoAgentCards").innerHTML=cardsHTML(a);
+ let names=sel==="all"?Object.keys(drsoTeams):[sel];
+ names.forEach(d=>{
+  if(!drsoTeams[d])return;
+  drsoTeams[d].members.forEach(m=>{
+   let r=getRecord(m[0]);
+   members.push({...r,name:canonicalName(m[0]),id:m[1],type:"Agent",drso:d});
+  });
+ });
+ const summaryEl=document.getElementById("drsoSummary");
+ if(summaryEl)summaryEl.innerHTML="<b>"+(sel==="all"?"All DRSO Teams":esc(sel))+"</b> | Agents: "+members.length;
+ const cardsEl=document.getElementById("drsoAgentCards");
+ if(cardsEl)cardsEl.innerHTML=cardsHTML(members);
  const drsoMax=Math.max(0,...members.map(x=>Number(x.productivity)||0));
- let h="<table><thead><tr><th>Team / DRSO</th><th>Team ID</th><th>Employee Name</th><th>Employee ID</th><th>Role</th><th>Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Points</th><th>Productivity</th></tr></thead><tbody>";
- members.forEach(x=>{let teamId=x.drso==="Anuka Kumari"?"MS00012":x.drso==="Satansh Yadav"?"MS00071":(drsoTeams[x.drso]?.id||"");h+="<tr><td>"+esc(x.drso)+"</td><td>"+teamId+"</td><td>"+esc(x.name)+"</td><td>"+esc(x.id)+"</td><td>"+x.type+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td class=\""+performanceClass(x.productivity,drsoMax)+"\"><b>"+x.productivity.toFixed(2)+"%</b></td></tr>";});
- document.getElementById("drsoTable").innerHTML=h+"</tbody></table>";
+ let h="<table><thead><tr><th>Team / DRSO</th><th>Team ID</th><th>Agent Name</th><th>Employee ID</th><th>Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Points</th><th>Productivity</th></tr></thead><tbody>";
+ members.forEach(x=>{let teamId=drsoTeams[x.drso]?.id||"";h+="<tr><td>"+esc(x.drso)+"</td><td>"+teamId+"</td><td>"+esc(x.name)+"</td><td>"+esc(x.id)+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td class=\""+performanceClass(x.productivity,drsoMax)+"\"><b>"+x.productivity.toFixed(2)+"%</b></td></tr>";});
+ const tableEl=document.getElementById("drsoTable");
+ if(tableEl)tableEl.innerHTML=h+"</tbody></table>";
 }
-
 
 function renderUH(){
  const uh=document.getElementById("uhSelect")?.value||"Anuka Kumari";
@@ -536,7 +468,6 @@ document.getElementById("employeeTable").innerHTML=h+"</tbody></table>";
 }
 
 function renderCharts(){
- // Charts use the full uploaded team dataset, not the filtered dashboard table.
  const all=aggregateEmployees(employeeReport);
  let pharmacists=pharmacistNames.map(n=>({... (all.find(x=>normalize(x.name)===normalize(n))||{name:n,productivity:0,rows:0}),name:n}));
  pharmacists.sort((a,b)=>b.productivity-a.productivity||a.name.localeCompare(b.name));
@@ -551,7 +482,7 @@ function renderCharts(){
  drawBarList("drsoCompareChart",teams,"5 DRSO Teams — Average Productivity Ranking");
 }
 function drawBarList(id,data,caption){
- const el=document.getElementById(id);if(!el)return;
+ const el=document.getElementById(id);if(!el){console.warn("Chart container missing:",id);return;}
  if(!employeeReport.length){el.innerHTML='<div class="chart-empty">Pehle Agent Stats Excel upload karein. Upload ke baad chart yahan show hoga.</div>';return;}
  if(!data.length){el.innerHTML='<div class="chart-empty">No matching data available.</div>';return;}
  const max=Math.max(0,...data.map(x=>Number(x.value)||0));
