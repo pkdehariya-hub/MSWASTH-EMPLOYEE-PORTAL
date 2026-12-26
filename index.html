@@ -49,7 +49,6 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <button onclick="showPage('reports',this)">Reports & Excel</button>
 <button onclick="showPage('employees',this)">Employee Management</button>
 <button onclick="showPage('activity',this)">Agent Activity Tracking</button>
-<button onclick="showPage('universalExcel',this)">Universal Excel Viewer</button>
 </aside>
 <main>
 <section id="dashboard" class="page active">
@@ -98,6 +97,7 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <option value="Ishant Gandhi">Ishant Gandhi - MS00023</option>
 <option value="Ravi Kumar">Ravi Kumar - MS00046</option>
 </select><div id="drsoSummary" class="muted" style="margin-top:15px"></div></div>
+<h3>Pharmacist Performance</h3><div class="cards" id="drsoPharmaCards"></div>
 <h3>Agent Performance</h3><div class="cards" id="drsoAgentCards"></div>
 <div class="cards" id="drsoCards" style="display:none"></div>
 <div class="panel"><h3>DRSO Employee-wise Performance</h3><div class="table-wrap" id="drsoTable"></div></div>
@@ -138,14 +138,6 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <div class="panel"><h3>Employee List</h3>
 <input placeholder="Search employee..." oninput="renderEmployees(this.value)">
 <div class="table-wrap" id="employeeTable"></div></div>
-</section>
-<section id="universalExcel" class="page">
-<h2 class="section-title">Universal Excel Dashboard</h2>
-<div class="panel"><h3>Upload Any Other Excel</h3><div class="row">
-<input type="file" id="universalFile" accept=".xlsx,.xls,.csv">
-<button class="primary" onclick="uploadUniversalExcel()">Upload & Analyse</button>
-</div><p class="muted">Attendance, MIS, Stock, Booking ya kisi bhi doosre Excel ko yahan upload karein. Agent Stats aur Pharmacist ka existing performance dashboard alag hi rahega.</p><div id="universalMessage"></div></div>
-<div id="universalResult" style="display:none"><div class="panel"><h3 id="universalTitle">Excel Dashboard</h3><p class="muted" id="universalMeta"></p></div><div class="cards" id="universalCards"></div><div class="panel"><h3>Uploaded Excel Data</h3><div class="table-wrap" id="universalTable"></div></div></div>
 </section>
 <section id="activity" class="page">
 <h2 class="section-title">Agent Activity Tracking</h2>
@@ -289,65 +281,6 @@ processRows(rows);
 msg.innerHTML='<p class="success">New file uploaded successfully! '+rows.length+' rows checked.</p>';
 document.getElementById("dataFile").value="";
 }catch(e){msg.innerHTML='<p class="error">Upload Error: '+esc(e.message)+'</p>'}
-}
-
-function detectUniversalType(headers){
- const h=headers.map(normalize).join('|');
- if(/attendance|present|absent|leave|punchin|punchout|checkin|checkout|workingdays|attendancedate/.test(h))return 'Attendance';
- if(/medicine|medicinename|drugname|stock|closingstock|openingstock|quantity|qty|batchno|expirydate|stockvalue/.test(h))return 'Stock';
- if(/bookedconsult|bookingstatus|bookingdate|pendingbooking|completedbooking|cancelledbooking|appointmentstatus/.test(h))return 'Booking';
- if(/mis|target|achievement|branchname|regionname|collection|disbursement|portfolio|overdue|par/.test(h))return 'MIS';
- return 'General Excel';
-}
-function findUniversalHeader(matrix){
- let best=-1,scoreBest=0;
- for(let i=0;i<Math.min(matrix.length,60);i++){
-  let h=(matrix[i]||[]).map(normalize).filter(Boolean),score=h.length;
-  if(h.length>=2&&score>scoreBest){scoreBest=score;best=i;}
- }
- return best;
-}
-function universalFormat(v){
- if(v instanceof Date&&!isNaN(v))return v.toLocaleDateString('en-IN');
- if(typeof v==='number')return Number.isInteger(v)?v:v.toLocaleString('en-IN',{maximumFractionDigits:2});
- return clean(v);
-}
-function renderUniversal(rows,headers,type,fileName,sheetName){
- const result=document.getElementById('universalResult');result.style.display='block';
- document.getElementById('universalTitle').textContent=type+' Dashboard';
- document.getElementById('universalMeta').textContent='File: '+fileName+' | Sheet: '+sheetName+' | Records: '+rows.length+' | Columns: '+headers.length;
- const cards=[];
- cards.push(['Total Records',rows.length]);cards.push(['Total Columns',headers.length]);
- const keys=headers.map(h=>({raw:h,n:normalize(h)}));
- const numeric=[];
- keys.forEach(k=>{let vals=rows.map(r=>r[k.raw]).filter(v=>v!==''&&v!==null&&v!==undefined).map(v=>typeof v==='number'?v:Number(String(v).replace(/[,₹%]/g,''))).filter(Number.isFinite);if(vals.length&&vals.length>=Math.max(2,rows.length*.25))numeric.push({name:k.raw,total:vals.reduce((a,b)=>a+b,0),count:vals.length});});
- const preferred=type==='Attendance'?/present|absent|leave|workingdays|attendance/ : type==='Stock'?/quantity|qty|stock|value|amount|shortage|expiry/ : type==='Booking'?/booked|completed|pending|cancelled|consult/ : /target|achiev|total|amount|value|count|case|sale|collection|disbursement/;
- numeric.filter(x=>preferred.test(normalize(x.name))).slice(0,6).forEach(x=>cards.push([x.name,x.total.toLocaleString('en-IN',{maximumFractionDigits:2})]));
- if(cards.length===2)numeric.slice(0,4).forEach(x=>cards.push([x.name,x.total.toLocaleString('en-IN',{maximumFractionDigits:2})]));
- document.getElementById('universalCards').innerHTML=cards.map(c=>'<div class="card"><small>'+esc(c[0])+'</small><h2>'+esc(c[1])+'</h2></div>').join('');
- let shown=headers.slice(0,30),html='<table><thead><tr>'+shown.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>';
- rows.slice(0,1000).forEach(r=>{html+='<tr>'+shown.map(h=>'<td>'+esc(universalFormat(r[h]))+'</td>').join('')+'</tr>';});
- html+='</tbody></table>';document.getElementById('universalTable').innerHTML=html;
-}
-async function uploadUniversalExcel(){
- const file=document.getElementById('universalFile').files[0],msg=document.getElementById('universalMessage');
- if(!file){msg.innerHTML='<p class="error">Pehle Excel/CSV file select karein.</p>';return;}
- msg.textContent='Excel analyse ho rahi hai...';
- try{
-  let matrix=[],sheetName='CSV';const ext=file.name.split('.').pop().toLowerCase();
-  if(ext==='csv')matrix=parseCSV(await file.text());
-  else if(ext==='xlsx'||ext==='xls'){
-   const wb=await readWorkbook(file);let best=null;
-   for(const sn of wb.SheetNames){const m=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true});const hi=findUniversalHeader(m);if(hi>=0&&(!best||m[hi].filter(x=>clean(x)).length>best.matrix[best.header].filter(x=>clean(x)).length))best={matrix:m,header:hi,sheet:sn};}
-   if(!best)throw Error('Excel mein readable column headings nahi mile.');matrix=best.matrix;sheetName=best.sheet;
-  }else throw Error('CSV, XLSX ya XLS file upload karein.');
-  const hi=findUniversalHeader(matrix);if(hi<0)throw Error('Column headings nahi mile.');
-  const headers=(matrix[hi]||[]).map((v,i)=>clean(v)||('Column '+(i+1)));
-  const rows=matrix.slice(hi+1).filter(r=>r.some(v=>clean(v)!=='')).map(r=>{let o={};headers.forEach((h,i)=>o[h]=r[i]??'');return o;});
-  if(!rows.length)throw Error('Heading ke neeche data nahi mila.');
-  const type=detectUniversalType(headers);renderUniversal(rows,headers,type,file.name,sheetName);
-  msg.innerHTML='<p class="success">'+esc(type)+' file successfully read. '+rows.length+' records display ho rahe hain.</p>';document.getElementById('universalFile').value='';
- }catch(e){msg.innerHTML='<p class="error">Upload Error: '+esc(e.message)+'</p>';}
 }
 
 function parseReportDate(v){
