@@ -26,11 +26,18 @@ th,td{padding:11px 10px;border-bottom:1px solid #eee;text-align:left;white-space
 th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background:#fffaf5}
 .chart-wrap{width:100%;overflow-x:auto;margin:12px 0 24px}.chart-list{display:flex;flex-direction:column;gap:9px;background:#fff;border:1px solid #f1e4d8;border-radius:8px;padding:15px;min-width:320px}.chart-row{display:grid;grid-template-columns:34px minmax(120px,210px) minmax(100px,1fr) 72px;gap:9px;align-items:center;font-size:12px}.chart-rank{font-weight:bold;color:#9b5317;text-align:center}.chart-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chart-track{height:17px;background:#f5e5d7;border-radius:4px;overflow:hidden}.chart-fill{height:100%;background:#ed8425;border-radius:4px;min-width:0}.chart-value{text-align:right;font-weight:bold;color:#493a30;font-variant-numeric:tabular-nums}.chart-fill.perf-good{background:#22a06b}.chart-fill.perf-mid{background:#e6a23c}.chart-fill.perf-low{background:#dc4c4c}.perf-good{background:#e8f7ef!important;color:#167346!important;font-weight:bold}.perf-mid{background:#fff5df!important;color:#946200!important;font-weight:bold}.perf-low{background:#fdeaea!important;color:#b42323!important;font-weight:bold}.chart-empty{color:#777;padding:18px;text-align:center}.muted{color:#777;font-size:13px}.notice{background:#fff5e9;border:1px solid #f5d4b5;padding:12px;border-radius:7px;color:#8b4b13;font-size:13px;margin-top:12px}
 .error{color:#c0392b;font-size:13px;margin-top:10px}.success{color:#21864b;font-size:13px;margin-top:10px}
+.global-upload{position:sticky;top:0;z-index:100;background:#fff4e6;border-bottom:4px solid #ed8425;padding:12px 22px;box-shadow:0 4px 12px #0002;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.global-upload-title{display:flex;flex-direction:column;gap:3px;color:#a94f08;min-width:155px}.global-upload-title span{font-size:11px;color:#8b7562}.global-upload .row{flex:1}.global-upload input[type=file]{background:#fff;max-width:360px}.global-upload-note{font-size:12px;color:#8b5a32;width:100%;margin-top:-5px}.global-upload #uploadMessage{width:100%;margin-top:-7px}
 @media(max-width:750px){.layout{display:block}.sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr);padding:8px}.sidebar button{font-size:12px;padding:10px}main{padding:12px}header h2{font-size:16px}}
 </style>
 </head>
 <body>
 <header><h2>M-SWASTH EMPLOYEE PORTAL</h2><span>Employee Management System</span></header>
+<div class="global-upload" id="topUploadPanel">
+  <div class="global-upload-title"><strong>UPLOAD EMPLOYEE DATA</strong><span>Excel / CSV</span></div>
+  <div class="row"><input type="file" id="dataFile" accept=".csv,.xlsx,.xls"><button class="primary" onclick="uploadData()">Upload Data</button><button class="secondary" onclick="downloadTemplate()">Download Template</button></div>
+  <div class="global-upload-note">Agent Stats Excel / CSV upload karein. Upload ke baad dashboard, charts aur employee performance update honge.</div>
+  <div id="uploadMessage"></div>
+</div>
 <div class="layout">
 <aside class="sidebar">
 <button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
@@ -42,16 +49,11 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <button onclick="showPage('reports',this)">Reports & Excel</button>
 <button onclick="showPage('employees',this)">Employee Management</button>
 <button onclick="showPage('activity',this)">Agent Activity Tracking</button>
+<button onclick="showPage('universalExcel',this)">Universal Excel Viewer</button>
 </aside>
 <main>
 <section id="dashboard" class="page active">
 <h2 class="section-title">Dashboard</h2>
-<div class="panel" id="topUploadPanel" style="border:2px solid #ed8425;background:#fffaf5"><h3 style="color:#b85e12">Upload Employee Data</h3><div class="row">
-<input type="file" id="dataFile" accept=".csv,.xlsx,.xls">
-<button class="primary" onclick="uploadData()">Upload Data</button>
-<button class="secondary" onclick="downloadTemplate()">Download Template</button></div>
-<div class="notice">CSV, XLSX aur XLS supported hain. Agent Stats ke asli headings se data read hoga: Agent, Done Consults, Clinic Video Call, Connected Imm Fdb, Fdb aur Connected Fdb. Number of Days se productivity target calculate hoga. Excel mein Date column nahi hai, isliye daily-wise case filtering available nahi hai.</div>
-<div id="uploadMessage"></div></div>
 <div class="panel"><h3>Dashboard Filters</h3><div class="row">
 <label>Number of Days <input type="number" id="filterDays" min="1" step="1" value="1" placeholder="e.g. 10" style="width:115px" oninput="renderAll()"></label>
 <label>Team / DRSO / UH <select id="globalDrso" onchange="renderAll()"><option value="all">All Teams</option><optgroup label="DRSO Teams"><option>Shivam Saxena</option><option>Jitendra Kumar</option><option>Dipti</option><option>Ishant Gandhi</option><option>Ravi Kumar</option></optgroup><optgroup label="UH - Pharmacist"><option value="Anuka Kumari">Anuka Kumari (UH)</option><option value="Satansh Yadav">Satansh Yadav (UH)</option></optgroup></select></label>
@@ -96,7 +98,6 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <option value="Ishant Gandhi">Ishant Gandhi - MS00023</option>
 <option value="Ravi Kumar">Ravi Kumar - MS00046</option>
 </select><div id="drsoSummary" class="muted" style="margin-top:15px"></div></div>
-<h3>Pharmacist Performance</h3><div class="cards" id="drsoPharmaCards"></div>
 <h3>Agent Performance</h3><div class="cards" id="drsoAgentCards"></div>
 <div class="cards" id="drsoCards" style="display:none"></div>
 <div class="panel"><h3>DRSO Employee-wise Performance</h3><div class="table-wrap" id="drsoTable"></div></div>
@@ -137,6 +138,14 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <div class="panel"><h3>Employee List</h3>
 <input placeholder="Search employee..." oninput="renderEmployees(this.value)">
 <div class="table-wrap" id="employeeTable"></div></div>
+</section>
+<section id="universalExcel" class="page">
+<h2 class="section-title">Universal Excel Dashboard</h2>
+<div class="panel"><h3>Upload Any Other Excel</h3><div class="row">
+<input type="file" id="universalFile" accept=".xlsx,.xls,.csv">
+<button class="primary" onclick="uploadUniversalExcel()">Upload & Analyse</button>
+</div><p class="muted">Attendance, MIS, Stock, Booking ya kisi bhi doosre Excel ko yahan upload karein. Agent Stats aur Pharmacist ka existing performance dashboard alag hi rahega.</p><div id="universalMessage"></div></div>
+<div id="universalResult" style="display:none"><div class="panel"><h3 id="universalTitle">Excel Dashboard</h3><p class="muted" id="universalMeta"></p></div><div class="cards" id="universalCards"></div><div class="panel"><h3>Uploaded Excel Data</h3><div class="table-wrap" id="universalTable"></div></div></div>
 </section>
 <section id="activity" class="page">
 <h2 class="section-title">Agent Activity Tracking</h2>
@@ -282,6 +291,65 @@ document.getElementById("dataFile").value="";
 }catch(e){msg.innerHTML='<p class="error">Upload Error: '+esc(e.message)+'</p>'}
 }
 
+function detectUniversalType(headers){
+ const h=headers.map(normalize).join('|');
+ if(/attendance|present|absent|leave|punchin|punchout|checkin|checkout|workingdays|attendancedate/.test(h))return 'Attendance';
+ if(/medicine|medicinename|drugname|stock|closingstock|openingstock|quantity|qty|batchno|expirydate|stockvalue/.test(h))return 'Stock';
+ if(/bookedconsult|bookingstatus|bookingdate|pendingbooking|completedbooking|cancelledbooking|appointmentstatus/.test(h))return 'Booking';
+ if(/mis|target|achievement|branchname|regionname|collection|disbursement|portfolio|overdue|par/.test(h))return 'MIS';
+ return 'General Excel';
+}
+function findUniversalHeader(matrix){
+ let best=-1,scoreBest=0;
+ for(let i=0;i<Math.min(matrix.length,60);i++){
+  let h=(matrix[i]||[]).map(normalize).filter(Boolean),score=h.length;
+  if(h.length>=2&&score>scoreBest){scoreBest=score;best=i;}
+ }
+ return best;
+}
+function universalFormat(v){
+ if(v instanceof Date&&!isNaN(v))return v.toLocaleDateString('en-IN');
+ if(typeof v==='number')return Number.isInteger(v)?v:v.toLocaleString('en-IN',{maximumFractionDigits:2});
+ return clean(v);
+}
+function renderUniversal(rows,headers,type,fileName,sheetName){
+ const result=document.getElementById('universalResult');result.style.display='block';
+ document.getElementById('universalTitle').textContent=type+' Dashboard';
+ document.getElementById('universalMeta').textContent='File: '+fileName+' | Sheet: '+sheetName+' | Records: '+rows.length+' | Columns: '+headers.length;
+ const cards=[];
+ cards.push(['Total Records',rows.length]);cards.push(['Total Columns',headers.length]);
+ const keys=headers.map(h=>({raw:h,n:normalize(h)}));
+ const numeric=[];
+ keys.forEach(k=>{let vals=rows.map(r=>r[k.raw]).filter(v=>v!==''&&v!==null&&v!==undefined).map(v=>typeof v==='number'?v:Number(String(v).replace(/[,₹%]/g,''))).filter(Number.isFinite);if(vals.length&&vals.length>=Math.max(2,rows.length*.25))numeric.push({name:k.raw,total:vals.reduce((a,b)=>a+b,0),count:vals.length});});
+ const preferred=type==='Attendance'?/present|absent|leave|workingdays|attendance/ : type==='Stock'?/quantity|qty|stock|value|amount|shortage|expiry/ : type==='Booking'?/booked|completed|pending|cancelled|consult/ : /target|achiev|total|amount|value|count|case|sale|collection|disbursement/;
+ numeric.filter(x=>preferred.test(normalize(x.name))).slice(0,6).forEach(x=>cards.push([x.name,x.total.toLocaleString('en-IN',{maximumFractionDigits:2})]));
+ if(cards.length===2)numeric.slice(0,4).forEach(x=>cards.push([x.name,x.total.toLocaleString('en-IN',{maximumFractionDigits:2})]));
+ document.getElementById('universalCards').innerHTML=cards.map(c=>'<div class="card"><small>'+esc(c[0])+'</small><h2>'+esc(c[1])+'</h2></div>').join('');
+ let shown=headers.slice(0,30),html='<table><thead><tr>'+shown.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>';
+ rows.slice(0,1000).forEach(r=>{html+='<tr>'+shown.map(h=>'<td>'+esc(universalFormat(r[h]))+'</td>').join('')+'</tr>';});
+ html+='</tbody></table>';document.getElementById('universalTable').innerHTML=html;
+}
+async function uploadUniversalExcel(){
+ const file=document.getElementById('universalFile').files[0],msg=document.getElementById('universalMessage');
+ if(!file){msg.innerHTML='<p class="error">Pehle Excel/CSV file select karein.</p>';return;}
+ msg.textContent='Excel analyse ho rahi hai...';
+ try{
+  let matrix=[],sheetName='CSV';const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='csv')matrix=parseCSV(await file.text());
+  else if(ext==='xlsx'||ext==='xls'){
+   const wb=await readWorkbook(file);let best=null;
+   for(const sn of wb.SheetNames){const m=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true});const hi=findUniversalHeader(m);if(hi>=0&&(!best||m[hi].filter(x=>clean(x)).length>best.matrix[best.header].filter(x=>clean(x)).length))best={matrix:m,header:hi,sheet:sn};}
+   if(!best)throw Error('Excel mein readable column headings nahi mile.');matrix=best.matrix;sheetName=best.sheet;
+  }else throw Error('CSV, XLSX ya XLS file upload karein.');
+  const hi=findUniversalHeader(matrix);if(hi<0)throw Error('Column headings nahi mile.');
+  const headers=(matrix[hi]||[]).map((v,i)=>clean(v)||('Column '+(i+1)));
+  const rows=matrix.slice(hi+1).filter(r=>r.some(v=>clean(v)!=='')).map(r=>{let o={};headers.forEach((h,i)=>o[h]=r[i]??'');return o;});
+  if(!rows.length)throw Error('Heading ke neeche data nahi mila.');
+  const type=detectUniversalType(headers);renderUniversal(rows,headers,type,file.name,sheetName);
+  msg.innerHTML='<p class="success">'+esc(type)+' file successfully read. '+rows.length+' records display ho rahe hain.</p>';document.getElementById('universalFile').value='';
+ }catch(e){msg.innerHTML='<p class="error">Upload Error: '+esc(e.message)+'</p>';}
+}
+
 function parseReportDate(v){
  if(v instanceof Date&&!isNaN(v))return new Date(v.getFullYear(),v.getMonth(),v.getDate());
  if(typeof v==="number"&&v>0){let d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
@@ -358,7 +426,7 @@ return filteredReport.find(x=>normalize(x.name)===normalize(canonicalName(name))
 function total(list,key){return list.reduce((s,x)=>s+(Number(x[key])||0),0)}
 function productivity(list){return list.length?list.reduce((s,x)=>s+(Number(x.productivity)||0),0)/list.length:0}
 function fdbConnect(list){let t=total(list,"fdbTotal");return t?total(list,"fdb")/t*100:0}
-function performanceClass(value,maxValue){const v=Number(value)||0,m=Number(maxValue)||0;if(m<=0)return "";if(v>=m*0.75)return "perf-good";if(v<=m*0.35)return "perf-low";return "perf-mid";}
+function performanceClass(value,maxValue){const v=Number(value)||0,m=Number(maxValue)||0;if(m<=0)return v>0?"perf-good":"perf-low";if(v>=m*0.75)return "perf-good";if(v<=m*0.35)return "perf-low";return "perf-mid";}
 function perfCell(value,maxValue){return '<td class="'+performanceClass(value,maxValue)+'">'+(Number(value)||0).toFixed(2)+'%</td>';}
 function employeeIdForName(name){
  if(pharmacistIDs[name])return pharmacistIDs[name];
@@ -417,7 +485,7 @@ let h="<table><thead><tr><th>Employee Name</th>";
 if(showId)h+="<th>Employee ID</th>";
 h+="<th>Role</th><th>Records</th><th>Total Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Total Points</th><th>Productivity</th></tr></thead><tbody>";
 list.forEach(x=>{
-h+="<tr><td>"+esc(x.name)+"</td>"+(showId?"<td>"+esc(x.id)+"</td>":"")+"<td>"+x.type+"</td><td>"+x.rows+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+(x.imm||0)+"</td><td>"+(x.fdbTotal||0)+"</td><td>"+(x.fdb||0)+"</td><td>"+(x.fdbConnect||0).toFixed(2)+"%</td><td>"+x.points+"</td><td>"+x.productivity.toFixed(2)+"%</td></tr>";
+h+="<tr><td>"+esc(x.name)+"</td>"+(showId?"<td>"+esc(x.id)+"</td>":"")+"<td>"+x.type+"</td><td>"+x.rows+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+(x.imm||0)+"</td><td>"+(x.fdbTotal||0)+"</td><td>"+(x.fdb||0)+"</td><td>"+(x.fdbConnect||0).toFixed(2)+"%</td><td>"+x.points+"</td><td class=\""+performanceClass(x.productivity,maxProd)+"\"><b>"+x.productivity.toFixed(2)+"%</b></td></tr>";
 });
 if(!list.length)h+='<tr><td colspan="11">No employee records available.</td></tr>';
 return h+"</tbody></table>";
@@ -443,7 +511,7 @@ function renderDRSO(){
  document.getElementById("drsoAgentCards").innerHTML=cardsHTML(a);
  const drsoMax=Math.max(0,...members.map(x=>Number(x.productivity)||0));
  let h="<table><thead><tr><th>Team / DRSO</th><th>Team ID</th><th>Employee Name</th><th>Employee ID</th><th>Role</th><th>Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Points</th><th>Productivity</th></tr></thead><tbody>";
- members.forEach(x=>{let teamId=x.drso==="Anuka Kumari"?"MS00012":x.drso==="Satansh Yadav"?"MS00071":(drsoTeams[x.drso]?.id||"");h+="<tr><td>"+esc(x.drso)+"</td><td>"+teamId+"</td><td>"+esc(x.name)+"</td><td>"+esc(x.id)+"</td><td>"+x.type+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td>"+x.productivity.toFixed(2)+"%</td></tr>";});
+ members.forEach(x=>{let teamId=x.drso==="Anuka Kumari"?"MS00012":x.drso==="Satansh Yadav"?"MS00071":(drsoTeams[x.drso]?.id||"");h+="<tr><td>"+esc(x.drso)+"</td><td>"+teamId+"</td><td>"+esc(x.name)+"</td><td>"+esc(x.id)+"</td><td>"+x.type+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td class=\""+performanceClass(x.productivity,drsoMax)+"\"><b>"+x.productivity.toFixed(2)+"%</b></td></tr>";});
  document.getElementById("drsoTable").innerHTML=h+"</tbody></table>";
 }
 
@@ -462,7 +530,7 @@ const visibleNames=allNames.filter(n=>n.toLowerCase().includes(search.toLowerCas
 let h="<table><thead><tr><th>Employee Name</th><th>Role</th><th>Records</th><th>Total Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Points</th><th>Productivity</th></tr></thead><tbody>";
 visibleNames.forEach(n=>{
 let x=getRecord(n),t=pharmacistNames.some(z=>normalize(z)===normalize(n))?"Pharmacist":relationshipNames.some(z=>normalize(z)===normalize(n))?"Relationship":"Other";
-h+="<tr><td>"+esc(n)+"</td><td>"+t+"</td><td>"+x.rows+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+(x.imm||0)+"</td><td>"+(x.fdbTotal||0)+"</td><td>"+(x.fdb||0)+"</td><td>"+(x.fdbConnect||0).toFixed(2)+"%</td><td>"+x.points+"</td><td>"+x.productivity.toFixed(2)+"%</td></tr>";
+h+="<tr><td>"+esc(n)+"</td><td>"+t+"</td><td>"+x.rows+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+(x.imm||0)+"</td><td>"+(x.fdbTotal||0)+"</td><td>"+(x.fdb||0)+"</td><td>"+(x.fdbConnect||0).toFixed(2)+"%</td><td>"+x.points+"</td><td class=\""+performanceClass(x.productivity,maxProd)+"\"><b>"+x.productivity.toFixed(2)+"%</b></td></tr>";
 });
 document.getElementById("employeeTable").innerHTML=h+"</tbody></table>";
 }
