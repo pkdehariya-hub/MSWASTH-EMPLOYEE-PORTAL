@@ -24,7 +24,7 @@ input[type=file]{width:100%;max-width:450px}.row{display:flex;gap:12px;align-ite
 .table-wrap{overflow:auto;width:100%}table{border-collapse:collapse;width:100%;min-width:650px;font-size:13px}
 th,td{padding:11px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
 th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background:#fffaf5}
-.chart-wrap{width:100%;overflow-x:auto;margin:12px 0 24px}.chart-wrap canvas{display:block;max-width:none;background:#fff;border:1px solid #f1e4d8;border-radius:8px}.muted{color:#777;font-size:13px}.notice{background:#fff5e9;border:1px solid #f5d4b5;padding:12px;border-radius:7px;color:#8b4b13;font-size:13px;margin-top:12px}
+.chart-wrap{width:100%;overflow-x:auto;margin:12px 0 24px}.chart-list{display:flex;flex-direction:column;gap:9px;background:#fff;border:1px solid #f1e4d8;border-radius:8px;padding:15px;min-width:320px}.chart-row{display:grid;grid-template-columns:34px minmax(120px,210px) minmax(100px,1fr) 72px;gap:9px;align-items:center;font-size:12px}.chart-rank{font-weight:bold;color:#9b5317;text-align:center}.chart-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chart-track{height:17px;background:#f5e5d7;border-radius:4px;overflow:hidden}.chart-fill{height:100%;background:#ed8425;border-radius:4px;min-width:0}.chart-value{text-align:right;font-weight:bold;color:#493a30;font-variant-numeric:tabular-nums}.chart-empty{color:#777;padding:18px;text-align:center}.muted{color:#777;font-size:13px}.notice{background:#fff5e9;border:1px solid #f5d4b5;padding:12px;border-radius:7px;color:#8b4b13;font-size:13px;margin-top:12px}
 .error{color:#c0392b;font-size:13px;margin-top:10px}.success{color:#21864b;font-size:13px;margin-top:10px}
 @media(max-width:750px){.layout{display:block}.sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr);padding:8px}.sidebar button{font-size:12px;padding:10px}main{padding:12px}header h2{font-size:16px}}
 </style>
@@ -58,9 +58,9 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <div class="panel"><h3>DRSO-wise Performance Summary</h3><p class="muted">Har DRSO team ke total cases, agent count aur average productivity.</p><div class="table-wrap" id="drsoWiseTable"></div></div>
 <div class="panel"><h3>Productivity Charts — High to Low</h3>
 <p class="muted">Charts yahin Dashboard par upload ke baad dikhengi. UH filter par Pharmacist chart, DRSO filter par us team ka Agent chart; DRSO comparison hamesha paanchon teams ka rahega.</p>
-<h4>Pharmacist Productivity — High to Low</h4><div class="chart-wrap"><canvas id="pharmacistChart" height="420"></canvas></div>
-<h4>Agent Productivity — High to Low</h4><div class="chart-wrap"><canvas id="agentChart" height="460"></canvas></div>
-<h4>5 DRSO Team Comparison — Average Productivity High to Low</h4><div class="chart-wrap"><canvas id="drsoCompareChart" height="300"></canvas></div>
+<h4>Pharmacist Productivity — High to Low</h4><div class="chart-wrap"><div id="pharmacistChart" class="chart-list"></div></div>
+<h4>Agent Productivity — High to Low</h4><div class="chart-wrap"><div id="agentChart" class="chart-list"></div></div>
+<h4>5 DRSO Team Comparison — Average Productivity High to Low</h4><div class="chart-wrap"><div id="drsoCompareChart" class="chart-list"></div></div>
 <p class="muted">Productivity = Total Points ÷ (300 × Number of Days) × 100. DRSO comparison mein team ke data wale Agents ki average productivity compare hoti hai.</p></div>
 <div class="panel"><h3>Upload Employee Data</h3><div class="row">
 <input type="file" id="dataFile" accept=".csv,.xlsx,.xls">
@@ -395,20 +395,14 @@ function renderDashboardBreakdowns(){
  agents.forEach(x=>{ah+="<tr><td>"+esc(x.name)+"</td><td>"+esc(x.drso)+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td>"+x.productivity.toFixed(2)+"%</td></tr>";});
  if(!agents.length)ah+='<tr><td colspan="11">Selected filter mein Agent records nahi hain.</td></tr>';
  document.getElementById("agentWiseTable").innerHTML=ah+"</tbody></table>";
-
+ // DRSO comparison is deliberately independent of dashboard filters: always show all five teams.
+ const all=aggregateEmployees(employeeReport);
  let teams=Object.keys(drsoTeams).map(d=>{
-  let list=filteredReport.filter(x=>x.type==="Relationship"&&drsoForName(x.name)===d);
-  return {name:d,count:list.length,cases:total(list,"cases"),audio:total(list,"audio"),video:total(list,"video"),imm:total(list,"imm"),fdbTotal:total(list,"fdbTotal"),fdb:total(list,"fdb"),points:total(list,"points"),avg:productivity(list)};
- }).filter(x=>(teamFilter==="all"||teamFilter===x.name)&&typeFilter!=="Pharmacist");
- if((teamFilter==="all"||teamFilter==="Anuka Kumari"||teamFilter==="Satansh Yadav")&&typeFilter!=="Relationship"){
-  let list=filteredReport.filter(x=>x.type==="Pharmacist");
-  const uhLabel=teamFilter==="all"?"UH Pharmacists (Anuka / Satansh)":teamFilter+" (UH)";
-  teams.push({name:uhLabel,count:list.length,cases:total(list,"cases"),audio:total(list,"audio"),video:total(list,"video"),imm:total(list,"imm"),fdbTotal:total(list,"fdbTotal"),fdb:total(list,"fdb"),points:total(list,"points"),avg:productivity(list)});
- }
- teams.sort((a,b)=>b.avg-a.avg);
- let dh="<table><thead><tr><th>DRSO / Team</th><th>Employees with Data</th><th>Total Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Total Points</th><th>Average Productivity</th></tr></thead><tbody>";
- teams.forEach(x=>{dh+="<tr><td>"+esc(x.name)+"</td><td>"+x.count+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+(x.fdbTotal?x.fdb/x.fdbTotal*100:0).toFixed(2)+"%</td><td>"+x.points+"</td><td>"+x.avg.toFixed(2)+"%</td></tr>";});
- if(!teams.length)dh+='<tr><td colspan="11">Selected filter mein DRSO records nahi hain.</td></tr>';
+  let list=drsoTeams[d].members.map(m=>all.find(x=>normalize(x.name)===normalize(canonicalName(m[0])))).filter(x=>x&&x.rows>0);
+  return {name:d,id:drsoTeams[d].id,count:list.length,total:drsoTeams[d].members.length,cases:total(list,"cases"),audio:total(list,"audio"),video:total(list,"video"),imm:total(list,"imm"),fdbTotal:total(list,"fdbTotal"),fdb:total(list,"fdb"),points:total(list,"points"),avg:productivity(list)};
+ }).sort((a,b)=>b.avg-a.avg||a.name.localeCompare(b.name));
+ let dh="<table><thead><tr><th>Rank</th><th>DRSO / Team</th><th>Team ID</th><th>Agents with Data</th><th>Total Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Total Points</th><th>Average Productivity</th></tr></thead><tbody>";
+ teams.forEach((x,i)=>{dh+="<tr><td><b>"+(i+1)+"</b></td><td>"+esc(x.name)+"</td><td>"+x.id+"</td><td>"+x.count+" / "+x.total+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+(x.fdbTotal?x.fdb/x.fdbTotal*100:0).toFixed(2)+"%</td><td>"+x.points+"</td><td><b>"+x.avg.toFixed(2)+"%</b></td></tr>";});
  document.getElementById("drsoWiseTable").innerHTML=dh+"</tbody></table>";
 }
 
@@ -466,39 +460,31 @@ document.getElementById("employeeTable").innerHTML=h+"</tbody></table>";
 }
 
 function renderCharts(){
- const team=document.getElementById("globalDrso")?.value||"all";
- const type=document.getElementById("globalType")?.value||"all";
- // Pharmacists: always separate from agent data; DRSO team selection hides this chart.
- let pharmacists=pharmacistNames.map(n=>({...getRecord(n),name:n,type:"Pharmacist"}));
- if(team!=="all"&&drsoTeams[team]) pharmacists=[];
- if(type==="Relationship") pharmacists=[];
+ // Charts use the full uploaded team dataset, not the filtered dashboard table.
+ const all=aggregateEmployees(employeeReport);
+ let pharmacists=pharmacistNames.map(n=>({... (all.find(x=>normalize(x.name)===normalize(n))||{name:n,productivity:0,rows:0}),name:n}));
  pharmacists.sort((a,b)=>b.productivity-a.productivity||a.name.localeCompare(b.name));
- drawHorizontalChart("pharmacistChart",pharmacists.map(x=>({label:x.name,value:x.productivity})) ,"Pharmacist Productivity %");
-
- // Agents: only the 27 known Relationship Executives, grouped under their assigned DRSO.
- let agents=relationshipNames.map(n=>({...getRecord(n),name:n,type:"Relationship",drso:drsoForName(n)}));
- if(team==="Anuka Kumari"||team==="Satansh Yadav"||type==="Pharmacist") agents=[];
- else if(team!=="all") agents=agents.filter(x=>x.drso===team);
+ drawBarList("pharmacistChart",pharmacists.map(x=>({label:x.name,value:x.productivity,hasData:x.rows>0})),"Pharmacist Productivity — High to Low");
+ let agents=relationshipNames.map(n=>({... (all.find(x=>normalize(x.name)===normalize(n))||{name:n,productivity:0,rows:0}),name:n,drso:drsoForName(n)}));
  agents.sort((a,b)=>b.productivity-a.productivity||a.name.localeCompare(b.name));
- drawHorizontalChart("agentChart",agents.map(x=>({label:x.name,value:x.productivity})),"Agent Productivity %");
-
- // Always compare all five DRSO teams, regardless of the selected team filter.
- const allTeamRecords=aggregateEmployees(employeeReport);
+ drawBarList("agentChart",agents.map(x=>({label:x.name,value:x.productivity,hasData:x.rows>0})),"Agent Productivity — High to Low");
  let teams=Object.keys(drsoTeams).map(name=>{
-   const members=drsoTeams[name].members.map(m=>allTeamRecords.find(x=>normalize(x.name)===normalize(canonicalName(m[0])))||{rows:0,productivity:0});
-   const withData=members.filter(x=>x.rows>0);
-   return {label:name,value:withData.length?withData.reduce((sum,x)=>sum+x.productivity,0)/withData.length:0,count:withData.length,total:members.length};
+  const list=drsoTeams[name].members.map(m=>all.find(x=>normalize(x.name)===normalize(canonicalName(m[0])))).filter(x=>x&&x.rows>0);
+  return {label:name,value:productivity(list),hasData:list.length>0,detail:list.length+"/"+drsoTeams[name].members.length+" agents"};
  }).sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label));
- drawHorizontalChart("drsoCompareChart",teams.map(x=>({label:x.label+" ("+x.count+"/"+x.total+")",value:x.value})),"Average Team Productivity %");
+ drawBarList("drsoCompareChart",teams,"5 DRSO Teams — Average Productivity Ranking");
 }
-function drawHorizontalChart(id,data,caption){
- const canvas=document.getElementById(id);if(!canvas)return;
- const rowH=27,top=35,left=190,right=65,height=Math.max(150,top+data.length*rowH+18),width=Math.max(620,(canvas.parentElement?.clientWidth||800));
- canvas.width=width;canvas.height=height;canvas.style.width=width+"px";canvas.style.height=height+"px";
- const ctx=canvas.getContext("2d");ctx.clearRect(0,0,width,height);ctx.fillStyle="#6b625b";ctx.font="12px Arial";ctx.fillText(caption,left,18);
- if(!data.length){ctx.fillStyle="#888";ctx.fillText("No matching employee data. Pehle Agent Stats Excel upload karein.",left,60);return;}
- const max=Math.max(100,...data.map(x=>x.value));const plotW=width-left-right;
- data.forEach((d,i)=>{let y=top+i*rowH;ctx.fillStyle="#5c5148";ctx.textAlign="right";ctx.fillText(d.label.length>25?d.label.slice(0,23)+"…":d.label,left-10,y+14);ctx.textAlign="left";ctx.fillStyle="#f5e5d7";ctx.fillRect(left,y,plotW,15);ctx.fillStyle="#ed8425";ctx.fillRect(left,y,Math.max(1,plotW*Math.max(0,d.value)/max),15);ctx.fillStyle="#443a32";ctx.fillText(d.value.toFixed(1)+"%",left+plotW+8,y+13);});
+function drawBarList(id,data,caption){
+ const el=document.getElementById(id);if(!el)return;
+ if(!employeeReport.length){el.innerHTML='<div class="chart-empty">Pehle Agent Stats Excel upload karein. Upload ke baad chart yahan show hoga.</div>';return;}
+ if(!data.length){el.innerHTML='<div class="chart-empty">No matching data available.</div>';return;}
+ const max=Math.max(100,...data.map(x=>Number(x.value)||0));
+ el.innerHTML='<div style="font-weight:bold;color:#9b5317;margin-bottom:8px">'+esc(caption)+'</div>'+data.map((d,i)=>{
+  const v=Math.max(0,Number(d.value)||0),w=Math.min(100,v/max*100);
+  const extra=d.detail?' <span style="color:#777;font-weight:normal">('+esc(d.detail)+')</span>':'';
+  const noData=d.hasData===false?' <span style="color:#999">(No Excel data)</span>':'';
+  return '<div class="chart-row"><div class="chart-rank">#'+(i+1)+'</div><div class="chart-name" title="'+esc(d.label)+'">'+esc(d.label)+extra+noData+'</div><div class="chart-track"><div class="chart-fill" style="width:'+w.toFixed(2)+'%"></div></div><div class="chart-value">'+v.toFixed(2)+'%</div></div>';
+ }).join('');
 }
 
 function renderUnknown(){
