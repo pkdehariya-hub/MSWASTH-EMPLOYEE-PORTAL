@@ -97,6 +97,7 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <option value="Ishant Gandhi">Ishant Gandhi - MS00023</option>
 <option value="Ravi Kumar">Ravi Kumar - MS00046</option>
 </select><div id="drsoSummary" class="muted" style="margin-top:15px"></div></div>
+<h3>Pharmacist Performance</h3><div class="cards" id="drsoPharmaCards"></div>
 <h3>Agent Performance</h3><div class="cards" id="drsoAgentCards"></div>
 <div class="cards" id="drsoCards" style="display:none"></div>
 <div class="panel"><h3>DRSO Employee-wise Performance</h3><div class="table-wrap" id="drsoTable"></div></div>
@@ -429,26 +430,24 @@ document.getElementById(type==="pharmacist"?"pharmacistTable":"relationshipTable
 }
 
 function renderDRSO(){
- let globalSel=document.getElementById("globalDrso")?.value||"all";
- let sel=document.getElementById("drsoSelect")?.value||"all";
- // DRSO page is strictly Agent-only. UH selections belong to the separate UH Wise page.
- if(globalSel!=="all"&&drsoTeams[globalSel])sel=globalSel;
+ let globalSel=document.getElementById("globalDrso")?.value||"all";let sel=document.getElementById("drsoSelect")?.value||"all";if(globalSel!=="all"&&drsoTeams[globalSel])sel=globalSel;
  let members=[];
- let names=sel==="all"?Object.keys(drsoTeams):[sel];
- names.forEach(d=>{
-  if(!drsoTeams[d])return;
-  drsoTeams[d].members.forEach(m=>{
-   let r=getRecord(m[0]);
-   members.push({...r,name:canonicalName(m[0]),id:m[1],type:"Agent",drso:d});
-  });
- });
- document.getElementById("drsoSummary").innerHTML="<b>"+(sel==="all"?"All DRSO Teams":esc(sel))+"</b> | Agents: "+members.length;
- document.getElementById("drsoAgentCards").innerHTML=cardsHTML(members);
+ if(sel==="Anuka Kumari"||sel==="Satansh Yadav"){
+  pharmacistNames.forEach(n=>{let r=getRecord(n);members.push({...r,name:n,id:pharmacistIDs[n],type:"Pharmacist",drso:sel});});
+ }else{
+  let names=sel==="all"?Object.keys(drsoTeams):[sel];
+  names.forEach(d=>drsoTeams[d].members.forEach(m=>{let r=getRecord(m[0]);members.push({...r,name:canonicalName(m[0]),id:m[1],type:"Relationship",drso:d});}));
+ }
+ let p=members.filter(x=>x.type==="Pharmacist"),a=members.filter(x=>x.type==="Relationship");
+ document.getElementById("drsoSummary").innerHTML="<b>"+(sel==="all"?"All DRSO Teams":esc(sel))+"</b> | Pharmacists: "+p.length+" | DRSO Agents: "+a.length;
+ document.getElementById("drsoPharmaCards").innerHTML=cardsHTML(p);
+ document.getElementById("drsoAgentCards").innerHTML=cardsHTML(a);
  const drsoMax=Math.max(0,...members.map(x=>Number(x.productivity)||0));
- let h="<table><thead><tr><th>Team / DRSO</th><th>Team ID</th><th>Agent Name</th><th>Employee ID</th><th>Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Points</th><th>Productivity</th></tr></thead><tbody>";
- members.forEach(x=>{let teamId=drsoTeams[x.drso]?.id||"";h+="<tr><td>"+esc(x.drso)+"</td><td>"+teamId+"</td><td>"+esc(x.name)+"</td><td>"+esc(x.id)+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td class=\""+performanceClass(x.productivity,drsoMax)+"\"><b>"+x.productivity.toFixed(2)+"%</b></td></tr>";});
+ let h="<table><thead><tr><th>Team / DRSO</th><th>Team ID</th><th>Employee Name</th><th>Employee ID</th><th>Role</th><th>Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Points</th><th>Productivity</th></tr></thead><tbody>";
+ members.forEach(x=>{let teamId=x.drso==="Anuka Kumari"?"MS00012":x.drso==="Satansh Yadav"?"MS00071":(drsoTeams[x.drso]?.id||"");h+="<tr><td>"+esc(x.drso)+"</td><td>"+teamId+"</td><td>"+esc(x.name)+"</td><td>"+esc(x.id)+"</td><td>"+x.type+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td class=\""+performanceClass(x.productivity,drsoMax)+"\"><b>"+x.productivity.toFixed(2)+"%</b></td></tr>";});
  document.getElementById("drsoTable").innerHTML=h+"</tbody></table>";
 }
+
 
 function renderUH(){
  const uh=document.getElementById("uhSelect")?.value||"Anuka Kumari";
