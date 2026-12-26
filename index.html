@@ -1,169 +1,171 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>M-SWASTH Employee Management Portal</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f4f5f7;color:#263238}
-header{height:65px;background:#ed8425;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
-header h2{margin:0;font-size:21px}.layout{display:flex;min-height:calc(100vh - 65px)}
-.sidebar{width:230px;background:white;padding:18px 12px;box-shadow:2px 0 8px #0001}
-.sidebar button{width:100%;border:0;background:white;text-align:left;padding:13px;margin:3px 0;border-radius:7px;font-size:14px;cursor:pointer;color:#444}
-.sidebar button:hover,.sidebar button.active{background:#fff0e2;color:#e87919;font-weight:bold}
-main{flex:1;padding:22px;min-width:0}.page{display:none}.page.active{display:block}
-.section-title{font-size:21px;margin:0 0 18px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:15px;margin-bottom:22px}
-.card{background:white;border-radius:10px;padding:18px;box-shadow:0 2px 9px #0001;border-left:4px solid #ed8425}
-.card small{color:#777;font-size:12px}.card h2{font-size:24px;margin:10px 0 0;color:#333}
-.panel{background:white;border-radius:10px;padding:18px;margin-bottom:18px;box-shadow:0 2px 9px #0001}
-.panel h3{margin:0 0 15px;font-size:17px}button.primary{background:#ed8425;color:white;border:0;padding:10px 17px;border-radius:6px;cursor:pointer}
-button.secondary{background:#555;color:white;border:0;padding:10px 14px;border-radius:6px;cursor:pointer}
-input,select{padding:10px;border:1px solid #ddd;border-radius:6px;background:white;max-width:100%}
-input[type=file]{width:100%;max-width:450px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.table-wrap{overflow:auto;width:100%}table{border-collapse:collapse;width:100%;min-width:650px;font-size:13px}
-th,td{padding:11px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
-th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background:#fffaf5}
-.chart-wrap{width:100%;overflow-x:auto;margin:12px 0 24px}.chart-list{display:flex;flex-direction:column;gap:9px;background:#fff;border:1px solid #f1e4d8;border-radius:8px;padding:15px;min-width:320px}.chart-row{display:grid;grid-template-columns:34px minmax(120px,210px) minmax(100px,1fr) 72px;gap:9px;align-items:center;font-size:12px}.chart-rank{font-weight:bold;color:#9b5317;text-align:center}.chart-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chart-track{height:17px;background:#f5e5d7;border-radius:4px;overflow:hidden}.chart-fill{height:100%;background:#ed8425;border-radius:4px;min-width:0}.chart-value{text-align:right;font-weight:bold;color:#493a30;font-variant-numeric:tabular-nums}.chart-fill.perf-good{background:#22a06b}.chart-fill.perf-mid{background:#e6a23c}.chart-fill.perf-low{background:#dc4c4c}.perf-good{background:#e8f7ef!important;color:#167346!important;font-weight:bold}.perf-mid{background:#fff5df!important;color:#946200!important;font-weight:bold}.perf-low{background:#fdeaea!important;color:#b42323!important;font-weight:bold}.chart-empty{color:#777;padding:18px;text-align:center}.muted{color:#777;font-size:13px}.notice{background:#fff5e9;border:1px solid #f5d4b5;padding:12px;border-radius:7px;color:#8b4b13;font-size:13px;margin-top:12px}
-.error{color:#c0392b;font-size:13px;margin-top:10px}.success{color:#21864b;font-size:13px;margin-top:10px}
-.global-upload{position:sticky;top:0;z-index:100;background:#fff4e6;border-bottom:4px solid #ed8425;padding:12px 22px;box-shadow:0 4px 12px #0002;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.global-upload-title{display:flex;flex-direction:column;gap:3px;color:#a94f08;min-width:155px}.global-upload-title span{font-size:11px;color:#8b7562}.global-upload .row{flex:1}.global-upload input[type=file]{background:#fff;max-width:360px}.global-upload-note{font-size:12px;color:#8b5a32;width:100%;margin-top:-5px}.global-upload #uploadMessage{width:100%;margin-top:-7px}
-@media(max-width:750px){.layout{display:block}.sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr);padding:8px}.sidebar button{font-size:12px;padding:10px}main{padding:12px}header h2{font-size:16px}}
-</style>
-</head>
-<body>
-<header><h2>M-SWASTH EMPLOYEE PORTAL</h2><span>Employee Management System</span></header>
-<div class="global-upload" id="topUploadPanel">
-  <div class="global-upload-title"><strong>UPLOAD EMPLOYEE DATA</strong><span>Excel / CSV</span></div>
-  <div class="row"><input type="file" id="dataFile" accept=".csv,.xlsx,.xls"><button class="primary" onclick="uploadData()">Upload Data</button><button class="secondary" onclick="downloadTemplate()">Download Template</button></div>
-  <div class="global-upload-note">Agent Stats Excel / CSV upload karein. Upload ke baad dashboard, charts aur employee performance update honge.</div>
-  <div id="uploadMessage"></div>
-</div>
-<div class="layout">
-<aside class="sidebar">
-<button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
-<button onclick="showPage('pharmacist',this)">Pharmacist</button>
-<button onclick="showPage('relationship',this)">Relationship Executives</button>
-<button onclick="showPage('drso',this)">DRSO Teams</button>
-<button onclick="showPage('uh',this)">UH Wise Tracking</button>
-<button onclick="showPage('attendance',this)">Attendance & Break</button>
-<button onclick="showPage('reports',this)">Reports & Excel</button>
-<button onclick="showPage('employees',this)">Employee Management</button>
-<button onclick="showPage('activity',this)">Agent Activity Tracking</button>
-</aside>
-<main>
-<section id="dashboard" class="page active">
-<h2 class="section-title">Dashboard</h2>
-<div class="panel"><h3>Dashboard Filters</h3><div class="row">
-<label>Number of Days <input type="number" id="filterDays" min="1" step="1" value="1" placeholder="e.g. 10" style="width:115px" oninput="renderAll()"></label>
-<label>Team / DRSO / UH <select id="globalDrso" onchange="renderAll()"><option value="all">All Teams</option><optgroup label="DRSO Teams"><option>Shivam Saxena</option><option>Jitendra Kumar</option><option>Dipti</option><option>Ishant Gandhi</option><option>Ravi Kumar</option></optgroup><optgroup label="UH - Pharmacist"><option value="Anuka Kumari">Anuka Kumari (UH)</option><option value="Satansh Yadav">Satansh Yadav (UH)</option></optgroup></select></label>
-<label>Employee Type <select id="globalType" onchange="renderAll()"><option value="all">All Employees</option><option value="Pharmacist">Pharmacist</option><option value="Relationship">Agent</option></select></label>
-<button class="secondary" onclick="clearFilters()">Clear Filters</button>
-</div><p class="muted" id="dateFilterNote">Number of Days sirf productivity target (300 points × days) ke liye hai. Excel mein Date column nahi hai, isliye actual daily cases filter nahi honge.</p></div>
-<div class="cards" id="dashboardCards"></div>
-<div class="panel"><h3>Agent-wise Performance</h3><p class="muted">Har agent ka alag cases, G-Meet, FDB aur productivity data.</p><div class="table-wrap" id="agentWiseTable"></div></div>
-<div class="panel"><h3>DRSO-wise Performance Summary</h3><p class="muted">Har DRSO team ke total cases, agent count aur average productivity.</p><div class="table-wrap" id="drsoWiseTable"></div></div>
-<div class="panel"><h3>Productivity Charts — High to Low</h3>
-<p class="muted">Charts yahin Dashboard par upload ke baad dikhengi. UH filter par Pharmacist chart, DRSO filter par us team ka Agent chart; DRSO comparison hamesha paanchon teams ka rahega.</p>
-<div id="pharmacistChartSection"><h4>Pharmacist Productivity — High to Low</h4><div class="chart-wrap"><div id="pharmacistChart" class="chart-list"></div></div></div>
-<div id="agentChartSection"><h4>Agent Productivity — High to Low</h4><div class="chart-wrap"><div id="agentChart" class="chart-list"></div></div></div>
-<h4>5 DRSO Team Comparison — Average Productivity High to Low</h4><div class="chart-wrap"><div id="drsoCompareChart" class="chart-list"></div></div>
-<p class="muted">Productivity = Total Points ÷ (300 × Number of Days) × 100. DRSO comparison mein team ke data wale Agents ki average productivity compare hoti hai.</p></div>
-<div style="display:none"><span id="totalRecords">0</span><span id="totalConsultations">0</span></div><div class="panel"><h3>Upload Summary</h3><p id="uploadSummary" class="muted">Abhi koi file upload nahi hui hai.</p></div>
-</section>
-<section id="pharmacist" class="page">
-<h2 class="section-title">Pharmacist Dashboard</h2>
-<div class="cards" id="pCards"></div>
-<div class="panel"><h3>Pharmacist Employee Report</h3><input placeholder="Search employee..." oninput="renderEmployeeTable('pharmacist',this.value)"><div class="table-wrap" id="pharmacistTable"></div></div>
-</section>
-<section id="relationship" class="page">
-<h2 class="section-title">Relationship Executive Dashboard</h2>
-<div class="cards" id="rCards"></div>
-<div class="panel"><h3>Relationship Executive Report</h3><input placeholder="Search employee..." oninput="renderEmployeeTable('relationship',this.value)"><div class="table-wrap" id="relationshipTable"></div></div>
-</section>
-<section id="drso" class="page">
-<h2 class="section-title">DRSO Wise Performance Tracking</h2>
-<div class="panel"><h3>Select DRSO</h3>
-<select id="drsoSelect" onchange="renderDRSO()" style="width:100%;max-width:350px">
-<option value="all">All DRSO Teams</option><option value="Shivam Saxena">Shivam Saxena - MS02479</option><option value="Jitendra Kumar">Jitendra Kumar - MS00049</option><option value="Dipti">Dipti - MS00103</option><option value="Ishant Gandhi">Ishant Gandhi - MS00023</option><option value="Ravi Kumar">Ravi Kumar - MS00046</option>
-</select><div id="drsoSummary" class="muted" style="margin-top:15px"></div></div>
-<h3>Agent Performance</h3><div class="cards" id="drsoAgentCards"></div><div class="cards" id="drsoCards" style="display:none"></div>
-<div class="panel"><h3>DRSO Employee-wise Performance</h3><div class="table-wrap" id="drsoTable"></div></div>
-</section>
-<section id="uh" class="page">
-<h2 class="section-title">UH Wise Performance Tracking</h2>
-<div class="panel"><h3>Select UH</h3><select id="uhSelect" onchange="renderUH()" style="width:100%;max-width:350px"><option value="Anuka Kumari">Anuka Kumari - MS00012</option><option value="Satansh Yadav">Satansh Yadav - MS00071</option></select>
-<p class="muted" style="margin-top:12px">Anuka aur Satansh dono ke selection par sabhi 25 Pharmacist ka performance data show hoga.</p><div id="uhSummary" class="muted"></div></div>
-<div class="cards" id="uhPharmaCards"></div><div class="panel"><h3>Pharmacist-wise Performance</h3><div class="table-wrap" id="uhPharmaTable"></div></div>
-</section>
-<section id="attendance" class="page">
-<h2 class="section-title">Attendance & Break</h2><div class="panel"><h3>Attendance Preview</h3><div class="row"><input id="attendanceName" placeholder="Employee Name"><select id="attendanceStatus"><option>Available</option><option>Busy</option><option>On Break</option><option>Offline</option></select><button class="primary" onclick="saveAttendance()">Update Status</button></div>
-<p class="notice">Attendance abhi browser preview hai. Permanent attendance ke liye backend required hoga.</p><div class="table-wrap" id="attendanceTable"></div></div>
-</section>
-<section id="reports" class="page">
-<h2 class="section-title">Reports & Excel</h2><div class="panel"><h3>Download Reports</h3><div class="row"><button class="primary" onclick="exportReport('all')">All Employees CSV</button><button class="primary" onclick="exportReport('Pharmacist')">Pharmacist CSV</button><button class="primary" onclick="exportReport('Relationship')">Relationship CSV</button><button class="secondary" onclick="downloadTemplate()">Download Template</button></div></div>
-<div class="panel"><h3>Productivity Charts</h3><p class="muted">Charts Dashboard page par hain. Dashboard filters se Pharmacist / Agent charts filter karein; DRSO comparison mein paanchon teams ka rank dikhega.</p></div>
-</section>
-<section id="employees" class="page">
-<h2 class="section-title">Employee Management</h2><div class="panel"><h3>Employee List</h3><input placeholder="Search employee..." oninput="renderEmployees(this.value)"><div class="table-wrap" id="employeeTable"></div></div>
-</section>
-<section id="activity" class="page">
-<h2 class="section-title">Agent Activity Tracking</h2><div class="panel"><h3>Upload Agent Activity Excel / CSV</h3><div class="row"><input type="file" id="activityFile" accept=".csv,.xlsx,.xls"><button class="primary" onclick="uploadActivity()">Upload Activity</button><button class="secondary" onclick="exportActivity()">Download Activity Report</button></div>
-<div class="notice">Required Columns: Med Agent, Med Agent Emp Code, Appt Time, Consult EndTime. Extra heading rows allowed. Agent change hone par naya Activity Slot banega. Poonam: MS00700 | Kamni: MS00466</div><div id="activityMessage"></div></div>
-<div class="cards" id="activityCards"></div><div class="panel"><h3>Agent Activity Slots</h3><div class="row"><input id="activitySearch" placeholder="Search Agent / Employee ID" oninput="renderActivityTable()"><select id="activityVerification" onchange="renderActivityTable()"><option value="all">All Employees</option><option value="verified">Verified</option><option value="unverified">Unverified</option></select></div><div class="table-wrap" id="activityTable"></div></div>
-</section>
-</main></div>
-<script>
-let employeeReport=[],attendanceRecords=[],unknownEmployees={},activitySlots=[],activityRecords=[],filteredReport=[];
+function renderCharts() {
+    const dashboard = document.getElementById("dashboard");
+    if (!dashboard) return;
 
-const pharmacistNames=["Abuzar Akhtar","Anjali Gupta","Ankur Kumar","Atul Kumar","Bhavna Kewat","Hitesh Kumar","Jayshree Choudhary","Kiran Thakur","Mohd Shakib","Nikita Yadav","Piyush Verma","Priya Patidar","Rajesh .","Rashi Gupta","Roshni Chouhan","Saifur Janam","Samirun Nisha","Sanjana Khuswah","Shivam Shukla","Shivansh Tiwari","Snehal Sukhadeo Gaikwad","Snigdha Pal","Sumit H","Vaishali Sisodiya","Yashwant Singh"];
-const pharmacistIDs={"Abuzar Akhtar":"MS01347","Anjali Gupta":"MS00945","Ankur Kumar":"MS02489","Atul Kumar":"MS00070","Bhavna Kewat":"MS01283","Hitesh Kumar":"MS00028","Jayshree Choudhary":"MS00031","Kiran Thakur":"MS01584","Mohd Shakib":"MS00771","Nikita Yadav":"MS02474","Piyush Verma":"MS00721","Priya Patidar":"MS00096","Rajesh .":"MS00272","Rashi Gupta":"MS00100","Roshni Chouhan":"MS01050","Saifur Janam":"MS00899","Samirun Nisha":"MS01079","Sanjana Khuswah":"MS00160","Shivam Shukla":"MS01150","Shivansh Tiwari":"MS00719","Snehal Sukhadeo Gaikwad":"MS00852","Snigdha Pal":"MS01625","Sumit H":"MS00203","Vaishali Sisodiya":"MS00720","Yashwant Singh":"MS00098"};
+    const render = () => {
+        const all = aggregateEmployees(employeeReport || []);
 
-const relationshipNames=["Burhan Uddin","Chandrabhanu Sukla","Ashish Yadav","Kamni Muthoot","Monalisa Sahoo","Shalini","Jogender Singh","Md Anas","Renu Gupta","Saurav Pal","Shivam Verma","Pooja Rathore","Puja Chauhan","Rajni Saini","Renu Rani","Roshni Prajapati","Garvit Jha","Ashok Pawar","Ayushi Saxena","Harivansh Agarwal","Isha Mehta","Smrutirani Sahoo","Sushma Chaudhary","Amit Sharma","Apurv Acharya","Jyoti Singh Unit 2","Rajendra Mourya"];
-const allNames=[...pharmacistNames,...relationshipNames];
-const nameAliases={"monalishasahoo":"Monalisa Sahoo","shalinisharma":"Shalini","ayushisaxena":"Ayushi Saxena","jyotisinghunit2":"Jyoti Singh Unit 2","ravi kumar":"Ravi Kumar","sushmachoudhary":"Sushma Chaudhary","ishamehta":"Isha Mehta","shivanshtiwari":"Shivansh Tiwari","roshnichouhan":"Roshni Chouhan","ankurkumar":"Ankur Kumar","atulkumar":"Atul Kumar"};
+        const selected = document.getElementById("globalDrso")?.value || "all";
+        const type = document.getElementById("globalType")?.value || "all";
 
-const drsoTeams={
-"Shivam Saxena":{id:"MS02479",members:[["Burhan Uddin","MS00857"],["Chandrabhanu Sukla","MS02383"],["Ashish Yadav","MS00050"],["Kamni Muthoot","MS00466"],["Monalisa Sahoo","MS01187"],["Shalini","MS01206"]]},
-"Jitendra Kumar":{id:"MS00049",members:[["Jogender Singh","MS02312"],["Md Anas","MS01213"],["Renu Gupta","MS00067"],["Saurav Pal","MS00405"],["Shivam Verma","MS02491"]]},
-"Dipti":{id:"MS00103",members:[["Pooja Rathore","MS01266"],["Puja Chauhan","MS00470"],["Rajni Saini","MS00417"],["Renu Rani","MS00633"],["Roshni Prajapati","MS01386"],["Garvit Jha","MS01034"]]},
-"Ishant Gandhi":{id:"MS00023",members:[["Ashok Pawar","MS02549"],["Ayushi Saxena","MS01370"],["Harivansh Agarwal","MS00637"],["Isha Mehta","MS00054"],["Smrutirani Sahoo","MS00180"],["Sushma Chaudhary","MS00033"]]},
-"Ravi Kumar":{id:"MS00046",members:[["Amit Sharma","MS01219"],["Apurv Acharya","MS00462"],["Jyoti Singh Unit 2","MS00713"],["Rajendra Mourya","MS00735"]]}
-};
+        const isUH = selected === "Anuka Kumari" || selected === "Satansh Yadav";
+        const isDRSO = Object.prototype.hasOwnProperty.call(drsoTeams, selected);
 
-const activityAliases={activityAgent:["Med Agent"],activityID:["Med Agent Emp Code"],activityAppt:["Appt Time"],activityEnd:["Consult EndTime"]};
-const activityEmployeeIDs={"Poonam":"MS00700","Kamni":"MS00466","Kamni Muthoot":"MS00466"};
-Object.values(drsoTeams).forEach(t=>t.members.forEach(m=>activityEmployeeIDs[m[0]]=m[1]));
+        // UH filter = Pharmacist chart
+        // DRSO filter = selected DRSO Agent chart
+        // All Employees = both charts
+        const showPharma = isUH || (!isDRSO && type !== "Relationship");
+        const showAgents = isDRSO || (!isUH && type !== "Pharmacist");
 
-function normalize(v){return String(v??"").replace(/^\uFEFF/,"").trim().toLowerCase().replace(/[^a-z0-9]/g,"")}
-function clean(v){return String(v??"").trim()}
-function num(v){let n=Number(String(v??0).replace(/,/g,"").replace("%",""));return Number.isFinite(n)?n:0}
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+        const pSection = document.getElementById("pharmacistChartSection");
+        const aSection = document.getElementById("agentChartSection");
 
-function showPage(id,btn){
-document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
-document.getElementById(id).classList.add("active");
-document.querySelectorAll(".sidebar button").forEach(x=>x.classList.remove("active"));
-if(btn)btn.classList.add("active");
-if(id==="drso")renderDRSO();
-if(id==="uh")renderUH();
-if(id==="employees")renderEmployees();
-if(id==="attendance")renderAttendance();
-if(id==="reports"){renderUnknown();}
-if(id==="dashboard"){renderCharts();}
-if(id==="activity")renderActivity();
+        if (pSection) pSection.style.display = showPharma ? "block" : "none";
+        if (aSection) aSection.style.display = showAgents ? "block" : "none";
+
+        // PHARMACIST PRODUCTIVITY
+        const pharmacists = pharmacistNames.map(name => {
+            const found = all.find(x => normalize(x.name) === normalize(name));
+            return {
+                label: name,
+                value: found ? Number(found.productivity) || 0 : 0,
+                hasData: !!(found && found.rows > 0)
+            };
+        }).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+
+        drawBarList(
+            "pharmacistChart",
+            pharmacists,
+            "Pharmacist Productivity — High to Low"
+        );
+
+        // AGENT PRODUCTIVITY
+        const agentNames = relationshipNames.filter(name => {
+            return !isDRSO || drsoForName(name) === selected;
+        });
+
+        const agents = agentNames.map(name => {
+            const found = all.find(x => normalize(x.name) === normalize(name));
+            return {
+                label: name,
+                value: found ? Number(found.productivity) || 0 : 0,
+                hasData: !!(found && found.rows > 0)
+            };
+        }).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+
+        drawBarList(
+            "agentChart",
+            agents,
+            isDRSO ? selected + " Agent Productivity — High to Low" : "Agent Productivity — High to Low"
+        );
+
+        // ALL FIVE DRSO TEAMS — FILTER SELECTION DOES NOT CHANGE THIS CHART
+        const teams = Object.keys(drsoTeams).map(name => {
+            const members = drsoTeams[name].members;
+
+            const list = members.map(member =>
+                all.find(x => normalize(x.name) === normalize(canonicalName(member[0])))
+            ).filter(x => x && x.rows > 0);
+
+            return {
+                label: name,
+                value: list.length ? list.reduce((sum, x) => sum + (Number(x.productivity) || 0), 0) / list.length : 0,
+                hasData: list.length > 0,
+                detail: list.length + " / " + members.length + " agents"
+            };
+        }).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+
+        drawBarList(
+            "drsoCompareChart",
+            teams,
+            "5 DRSO Teams — Average Productivity Ranking"
+        );
+    };
+
+    if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(render);
+    } else {
+        render();
+    }
 }
 
-function canonicalName(name){
- const n=normalize(name);
- if(nameAliases[n])return nameAliases[n];
- let p=pharmacistNames.find(x=>normalize(x)===n);if(p)return p;
- let r=relationshipNames.find(x=>normalize(x)===n);if(r)return r;
- return clean(name).replace(/\s+/g," ");
-}
-function classify(name){
- const canonical=canonicalName(name);
- if(pharmacistNames.some(x=>normalize(x)===normalize(canonical)))return{name:canonical,type:"Pharmacist"};
- if(relationshipNames.some(x=>normalize(x)===normalize(canonical)))return{name:canonical,type:"Relationship"};
- return null;
+
+function drawBarList(id, data, caption) {
+    const el = document.getElementById(id);
+
+    if (!el) {
+        console.error("Chart container missing:", id);
+        return;
+    }
+
+    el.style.display = "block";
+    el.style.width = "100%";
+    el.style.minHeight = "40px";
+
+    if (!employeeReport || employeeReport.length === 0) {
+        el.innerHTML =
+            '<div class="chart-empty">Please upload Agent Stats Excel / CSV first.</div>';
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        el.innerHTML =
+            '<div class="chart-empty">No matching employee data available.</div>';
+        return;
+    }
+
+    const maxValue = Math.max(
+        0,
+        ...data.map(x => Number(x.value) || 0)
+    );
+
+    let html =
+        '<div style="font-weight:bold;color:#9b5317;margin-bottom:14px;font-size:14px;">' +
+        esc(caption) +
+        '</div>';
+
+    data.forEach((item, index) => {
+        const value = Math.max(0, Number(item.value) || 0);
+
+        let width = maxValue > 0 ? (value / maxValue) * 100 : 0;
+
+        let color = "#dc4c4c";
+        if (value >= maxValue * 0.75 && value > 0) {
+            color = "#22a06b";
+        } else if (value > 0) {
+            color = "#e6a23c";
+        }
+
+        const noData = item.hasData === false
+            ? '<span style="color:#999;font-size:11px;"> (No Excel data)</span>'
+            : "";
+
+        const detail = item.detail
+            ? '<span style="color:#777;font-size:11px;"> (' + esc(item.detail) + ')</span>'
+            : "";
+
+        html +=
+            '<div style="display:grid;grid-template-columns:32px minmax(115px,210px) minmax(70px,1fr) 75px;gap:9px;align-items:center;margin:9px 0;padding:5px 0;border-bottom:1px solid #f3e8df;">' +
+
+                '<div style="font-weight:bold;color:#9b5317;text-align:center;">' +
+                    '#' + (index + 1) +
+                '</div>' +
+
+                '<div style="font-size:12px;font-weight:600;overflow-wrap:anywhere;">' +
+                    esc(item.label) + detail + noData +
+                '</div>' +
+
+                '<div style="height:19px;background:#f5e5d7;border-radius:5px;overflow:hidden;width:100%;">' +
+                    '<div style="height:100%;width:' + width.toFixed(2) + '%;background:' + color + ';border-radius:5px;min-width:' + (value > 0 ? '2px' : '0') + ';"></div>' +
+                '</div>' +
+
+                '<div style="font-size:12px;font-weight:bold;text-align:right;color:#493a30;white-space:nowrap;">' +
+                    value.toFixed(2) + '%' +
+                '</div>' +
+
+            '</div>';
+    });
+
+    el.innerHTML = html;
 }
