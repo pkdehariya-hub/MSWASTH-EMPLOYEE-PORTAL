@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -38,6 +37,7 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <button onclick="showPage('pharmacist',this)">Pharmacist</button>
 <button onclick="showPage('relationship',this)">Relationship Executives</button>
 <button onclick="showPage('drso',this)">DRSO Teams</button>
+<button onclick="showPage('uh',this)">UH Wise Tracking</button>
 <button onclick="showPage('attendance',this)">Attendance & Break</button>
 <button onclick="showPage('reports',this)">Reports & Excel</button>
 <button onclick="showPage('employees',this)">Employee Management</button>
@@ -51,13 +51,16 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <label>Team / DRSO <select id="globalDrso" onchange="renderAll()"><option value="all">All Teams</option><option>Shivam Saxena</option><option>Jitendra Kumar</option><option>Dipti</option><option>Ishant Gandhi</option><option>Ravi Kumar</option><option>Anuka Kumari</option><option>Satansh Yadav</option></select></label>
 <label>Employee Type <select id="globalType" onchange="renderAll()"><option value="all">All Employees</option><option value="Pharmacist">Pharmacist</option><option value="Relationship">Agent</option></select></label>
 <button class="secondary" onclick="clearFilters()">Clear Filters</button>
-</div><p class="muted" id="dateFilterNote">Number of Days mein jitne din enter karoge, productivity target utne din ke hisaab se calculate hoga (300 points × days). Excel mein Date column ki zaroorat nahi hai.</p></div>
-<div class="cards" id="dashboardCards"></div>
+</div><p class="muted" id="dateFilterNote">Number of Days sirf productivity target (300 points × days) ke liye hai. Excel mein Date column nahi hai, isliye actual daily cases filter nahi honge.</p></div>
+<div class="cards" id="dashboardCards">
+</div>
+<div class="panel"><h3>Agent-wise Performance</h3><p class="muted">Har agent ka alag cases, G-Meet, FDB aur productivity data.</p><div class="table-wrap" id="agentWiseTable"></div></div>
+<div class="panel"><h3>DRSO-wise Performance Summary</h3><p class="muted">Har DRSO team ke total cases, agent count aur average productivity.</p><div class="table-wrap" id="drsoWiseTable"></div></div>
 <div class="panel"><h3>Upload Employee Data</h3><div class="row">
 <input type="file" id="dataFile" accept=".csv,.xlsx,.xls">
 <button class="primary" onclick="uploadData()">Upload Data</button>
 <button class="secondary" onclick="downloadTemplate()">Download Template</button></div>
-<div class="notice">CSV, XLSX aur XLS supported hain. Agent Stats ke asli headings se data read hoga: Agent, Done Consults, Clinic Video Call, Connected Imm Fdb, Fdb aur Connected Fdb. Number of Days se productivity target calculate hoga; Date column ki zaroorat nahi hai.</div>
+<div class="notice">CSV, XLSX aur XLS supported hain. Agent Stats ke asli headings se data read hoga: Agent, Done Consults, Clinic Video Call, Connected Imm Fdb, Fdb aur Connected Fdb. Number of Days se productivity target calculate hoga. Excel mein Date column nahi hai, isliye daily-wise case filtering available nahi hai.</div>
 <div id="uploadMessage"></div></div>
 <div style="display:none"><span id="totalRecords">0</span><span id="totalConsultations">0</span></div><div class="panel"><h3>Upload Summary</h3><p id="uploadSummary" class="muted">Abhi koi file upload nahi hui hai.</p></div>
 </section>
@@ -85,13 +88,23 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <option value="Dipti">Dipti - MS00103</option>
 <option value="Ishant Gandhi">Ishant Gandhi - MS00023</option>
 <option value="Ravi Kumar">Ravi Kumar - MS00046</option>
-<option value="Anuka Kumari">Anuka Kumari - MS00012 (All Pharmacists)</option>
-<option value="Satansh Yadav">Satansh Yadav - MS00071 (All Pharmacists)</option>
 </select><div id="drsoSummary" class="muted" style="margin-top:15px"></div></div>
 <h3>Pharmacist Performance</h3><div class="cards" id="drsoPharmaCards"></div>
 <h3>Agent Performance</h3><div class="cards" id="drsoAgentCards"></div>
 <div class="cards" id="drsoCards" style="display:none"></div>
 <div class="panel"><h3>DRSO Employee-wise Performance</h3><div class="table-wrap" id="drsoTable"></div></div>
+</section>
+<section id="uh" class="page">
+<h2 class="section-title">UH Wise Performance Tracking</h2>
+<div class="panel"><h3>Select UH</h3>
+<select id="uhSelect" onchange="renderUH()" style="width:100%;max-width:350px">
+<option value="Anuka Kumari">Anuka Kumari - MS00012</option>
+<option value="Satansh Yadav">Satansh Yadav - MS00071</option>
+</select>
+<p class="muted" style="margin-top:12px">Anuka aur Satansh dono ke selection par sabhi 25 Pharmacist ka performance data show hoga.</p>
+<div id="uhSummary" class="muted"></div></div>
+<div class="cards" id="uhPharmaCards"></div>
+<div class="panel"><h3>Pharmacist-wise Performance</h3><div class="table-wrap" id="uhPharmaTable"></div></div>
 </section>
 <section id="attendance" class="page">
 <h2 class="section-title">Attendance & Break</h2>
@@ -108,8 +121,14 @@ th{background:#fff3e8;color:#9b5317;position:sticky;top:0}tr:hover td{background
 <button class="primary" onclick="exportReport('all')">All Employees CSV</button>
 <button class="primary" onclick="exportReport('Pharmacist')">Pharmacist CSV</button>
 <button class="primary" onclick="exportReport('Relationship')">Relationship CSV</button>
+
 <button class="secondary" onclick="downloadTemplate()">Download Template</button></div></div>
-<div class="panel"><h3>Performance Charts</h3><p class="muted">Yahi Dashboard ke Employee Type aur Team / DRSO filters chart par bhi apply honge.</p><h4>Employee Productivity — High to Low</h4><div class="chart-wrap"><canvas id="employeeChart" height="420"></canvas></div><h4>DRSO-wise Average Agent Productivity — High to Low</h4><div class="chart-wrap"><canvas id="drsoChart" height="300"></canvas></div><p class="muted">Charts selected filters aur uploaded records ke hisaab se update honge. Productivity = Total Points / (300 × Number of Days) × 100.</p></div>
+<div class="panel"><h3>Productivity Charts — High to Low</h3>
+<p class="muted">Pharmacist aur Agent ke charts alag-alag hain. DRSO comparison mein paanchon DRSO teams ek saath high-to-low order mein dikhengi.</p>
+<h4>Pharmacist Productivity — High to Low</h4><div class="chart-wrap"><canvas id="pharmacistChart" height="420"></canvas></div>
+<h4>Agent Productivity — High to Low</h4><div class="chart-wrap"><canvas id="agentChart" height="460"></canvas></div>
+<h4>5 DRSO Team Comparison — Average Productivity High to Low</h4><div class="chart-wrap"><canvas id="drsoCompareChart" height="300"></canvas></div>
+<p class="muted">Productivity = Total Points ÷ (300 × Number of Days) × 100. DRSO comparison mein har team ke listed Agents ki average productivity compare hoti hai.</p></div>
 </section>
 <section id="employees" class="page">
 <h2 class="section-title">Employee Management</h2>
@@ -167,6 +186,7 @@ document.getElementById(id).classList.add("active");
 document.querySelectorAll(".sidebar button").forEach(x=>x.classList.remove("active"));
 if(btn)btn.classList.add("active");
 if(id==="drso")renderDRSO();
+if(id==="uh")renderUH();
 if(id==="employees")renderEmployees();
 if(id==="attendance")renderAttendance();
 if(id==="reports"){renderUnknown();renderCharts();}
@@ -184,7 +204,7 @@ function classify(name){
  const canonical=canonicalName(name);
  if(pharmacistNames.some(x=>normalize(x)===normalize(canonical)))return{name:canonical,type:"Pharmacist"};
  if(relationshipNames.some(x=>normalize(x)===normalize(canonical)))return{name:canonical,type:"Relationship"};
- return null;
+ return null; // Only the user's own 25 pharmacists + 27 DRSO agents are included.
 }
 
 function parseCSV(text){
@@ -356,7 +376,37 @@ function renderAll(){
  ].map(x=>'<div class="card"><small>'+x[0]+'</small><h2>'+x[1]+'</h2></div>').join("");
  document.getElementById("pCards").innerHTML=cardsHTML(p);
  document.getElementById("rCards").innerHTML=cardsHTML(r);
- renderEmployeeTable("pharmacist");renderEmployeeTable("relationship");renderEmployees();renderDRSO();renderUnknown();renderCharts();
+ renderDashboardBreakdowns();
+ renderEmployeeTable("pharmacist");renderEmployeeTable("relationship");renderEmployees();renderDRSO();renderUH();renderUnknown();renderCharts();
+}
+
+function renderDashboardBreakdowns(){
+ const teamFilter=document.getElementById("globalDrso")?.value||"all";
+ const typeFilter=document.getElementById("globalType")?.value||"all";
+ let agentNames=relationshipNames.filter(n=>{
+  if(typeFilter==="Pharmacist"||teamFilter==="Anuka Kumari"||teamFilter==="Satansh Yadav")return false;
+  return teamFilter==="all"||drsoForName(n)===teamFilter;
+ });
+ let agents=agentNames.map(n=>({...getRecord(n),name:n,type:"Agent",drso:drsoForName(n)}))
+  .sort((a,b)=>b.cases-a.cases||b.productivity-a.productivity||a.name.localeCompare(b.name));
+ let ah="<table><thead><tr><th>Agent Name</th><th>DRSO</th><th>Total Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Total Points</th><th>Productivity</th></tr></thead><tbody>";
+ agents.forEach(x=>{ah+="<tr><td>"+esc(x.name)+"</td><td>"+esc(x.drso)+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+x.fdbConnect.toFixed(2)+"%</td><td>"+x.points+"</td><td>"+x.productivity.toFixed(2)+"%</td></tr>";});
+ if(!agents.length)ah+='<tr><td colspan="11">Selected filter mein Agent records nahi hain.</td></tr>';
+ document.getElementById("agentWiseTable").innerHTML=ah+"</tbody></table>";
+
+ let teams=Object.keys(drsoTeams).map(d=>{
+  let list=filteredReport.filter(x=>x.type==="Relationship"&&drsoForName(x.name)===d);
+  return {name:d,count:list.length,cases:total(list,"cases"),audio:total(list,"audio"),video:total(list,"video"),imm:total(list,"imm"),fdbTotal:total(list,"fdbTotal"),fdb:total(list,"fdb"),points:total(list,"points"),avg:productivity(list)};
+ }).filter(x=>(teamFilter==="all"||teamFilter===x.name)&&typeFilter!=="Pharmacist");
+ if((teamFilter==="all"||teamFilter==="Anuka Kumari"||teamFilter==="Satansh Yadav")&&typeFilter!=="Relationship"){
+  let list=filteredReport.filter(x=>x.type==="Pharmacist");
+  teams.push({name:"Pharmacists (Anuka / Satansh)",count:list.length,cases:total(list,"cases"),audio:total(list,"audio"),video:total(list,"video"),imm:total(list,"imm"),fdbTotal:total(list,"fdbTotal"),fdb:total(list,"fdb"),points:total(list,"points"),avg:productivity(list)});
+ }
+ teams.sort((a,b)=>b.avg-a.avg);
+ let dh="<table><thead><tr><th>DRSO / Team</th><th>Employees with Data</th><th>Total Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Total Points</th><th>Average Productivity</th></tr></thead><tbody>";
+ teams.forEach(x=>{dh+="<tr><td>"+esc(x.name)+"</td><td>"+x.count+"</td><td>"+x.cases+"</td><td>"+x.audio+"</td><td>"+x.video+"</td><td>"+x.imm+"</td><td>"+x.fdbTotal+"</td><td>"+x.fdb+"</td><td>"+(x.fdbTotal?x.fdb/x.fdbTotal*100:0).toFixed(2)+"%</td><td>"+x.points+"</td><td>"+x.avg.toFixed(2)+"%</td></tr>";});
+ if(!teams.length)dh+='<tr><td colspan="11">Selected filter mein DRSO records nahi hain.</td></tr>';
+ document.getElementById("drsoWiseTable").innerHTML=dh+"</tbody></table>";
 }
 
 function tableHTML(list,showId=false){
@@ -376,7 +426,7 @@ document.getElementById(type==="pharmacist"?"pharmacistTable":"relationshipTable
 }
 
 function renderDRSO(){
- let globalSel=document.getElementById("globalDrso")?.value||"all";let sel=document.getElementById("drsoSelect")?.value||"all";if(globalSel!=="all")sel=globalSel;
+ let globalSel=document.getElementById("globalDrso")?.value||"all";let sel=document.getElementById("drsoSelect")?.value||"all";if(globalSel!=="all"&&drsoTeams[globalSel])sel=globalSel;
  let members=[];
  if(sel==="Anuka Kumari"||sel==="Satansh Yadav"){
   pharmacistNames.forEach(n=>{let r=getRecord(n);members.push({...r,name:n,id:pharmacistIDs[n],type:"Pharmacist",drso:sel});});
@@ -393,6 +443,16 @@ function renderDRSO(){
  document.getElementById("drsoTable").innerHTML=h+"</tbody></table>";
 }
 
+
+function renderUH(){
+ const uh=document.getElementById("uhSelect")?.value||"Anuka Kumari";
+ const allRecords=aggregateEmployees(employeeReport);
+ const members=pharmacistNames.map(n=>({... (allRecords.find(x=>normalize(x.name)===normalize(n))||{rows:0,cases:0,audio:0,video:0,imm:0,fdbTotal:0,fdb:0,points:0,productivity:0,fdbConnect:0}),name:n,id:pharmacistIDs[n],type:"Pharmacist",drso:uh}));
+ document.getElementById("uhSummary").innerHTML="<b>"+esc(uh)+"</b> | Pharmacists: 25 | Data uploaded employees: "+members.filter(x=>x.rows>0).length;
+ document.getElementById("uhPharmaCards").innerHTML=cardsHTML(members);
+ document.getElementById("uhPharmaTable").innerHTML=tableHTML(members,true);
+}
+
 function renderEmployees(search=""){
 let h="<table><thead><tr><th>Employee Name</th><th>Role</th><th>Records</th><th>Total Cases</th><th>Audio</th><th>G-Meet</th><th>Connected Imm FDB</th><th>Total FDB</th><th>Connected FDB</th><th>FDB Connect %</th><th>Points</th><th>Productivity</th></tr></thead><tbody>";
 allNames.filter(n=>n.toLowerCase().includes(search.toLowerCase())).forEach(n=>{
@@ -403,24 +463,30 @@ document.getElementById("employeeTable").innerHTML=h+"</tbody></table>";
 }
 
 function renderCharts(){
- const type=document.getElementById("globalType")?.value||"all";
  const team=document.getElementById("globalDrso")?.value||"all";
- let list=filteredReport.filter(x=>(type==="all"||x.type===type));
- if(team==="Anuka Kumari"||team==="Satansh Yadav")list=list.filter(x=>x.type==="Pharmacist");
- else if(team!=="all")list=list.filter(x=>x.type==="Relationship"&&drsoForName(x.name)===team);
- list.sort((a,b)=>b.productivity-a.productivity||a.name.localeCompare(b.name));
- drawHorizontalChart("employeeChart",list.map(x=>({label:x.name+(x.type==="Pharmacist"?" (P)":""),value:x.productivity})),"Productivity %");
- let teams=[];
- if(type!=="Pharmacist")Object.keys(drsoTeams).forEach(name=>{
-  let members=drsoTeams[name].members.map(m=>list.find(x=>normalize(x.name)===normalize(canonicalName(m[0])))).filter(Boolean);
-  if(members.length)teams.push({label:name,value:members.reduce((a,x)=>a+x.productivity,0)/members.length,count:members.length});
- });
- if(type!=="Relationship"){
-  let pharmacists=list.filter(x=>x.type==="Pharmacist");
-  if(pharmacists.length){let avg=pharmacists.reduce((a,x)=>a+x.productivity,0)/pharmacists.length;teams.push({label:"Anuka Kumari (Pharmacists)",value:avg,count:pharmacists.length},{label:"Satansh Yadav (Pharmacists)",value:avg,count:pharmacists.length});}
- }
- teams=teams.sort((a,b)=>b.value-a.value);
- drawHorizontalChart("drsoChart",teams.map(x=>({label:x.label+" ("+x.count+" agents)",value:x.value})),"Average Productivity %");
+ const type=document.getElementById("globalType")?.value||"all";
+ // Pharmacists: always separate from agent data; DRSO team selection hides this chart.
+ let pharmacists=pharmacistNames.map(n=>({...getRecord(n),name:n,type:"Pharmacist"}));
+ if(team!=="all"&&drsoTeams[team]) pharmacists=[];
+ if(type==="Relationship") pharmacists=[];
+ pharmacists.sort((a,b)=>b.productivity-a.productivity||a.name.localeCompare(b.name));
+ drawHorizontalChart("pharmacistChart",pharmacists.map(x=>({label:x.name,value:x.productivity})) ,"Pharmacist Productivity %");
+
+ // Agents: only the 27 known Relationship Executives, grouped under their assigned DRSO.
+ let agents=relationshipNames.map(n=>({...getRecord(n),name:n,type:"Relationship",drso:drsoForName(n)}));
+ if(team==="Anuka Kumari"||team==="Satansh Yadav"||type==="Pharmacist") agents=[];
+ else if(team!=="all") agents=agents.filter(x=>x.drso===team);
+ agents.sort((a,b)=>b.productivity-a.productivity||a.name.localeCompare(b.name));
+ drawHorizontalChart("agentChart",agents.map(x=>({label:x.name,value:x.productivity})),"Agent Productivity %");
+
+ // Always compare all five DRSO teams, regardless of the selected team filter.
+ const allTeamRecords=aggregateEmployees(employeeReport);
+ let teams=Object.keys(drsoTeams).map(name=>{
+   const members=drsoTeams[name].members.map(m=>allTeamRecords.find(x=>normalize(x.name)===normalize(canonicalName(m[0])))||{rows:0,productivity:0});
+   const withData=members.filter(x=>x.rows>0);
+   return {label:name,value:withData.length?withData.reduce((sum,x)=>sum+x.productivity,0)/withData.length:0,count:withData.length,total:members.length};
+ }).sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label));
+ drawHorizontalChart("drsoCompareChart",teams.map(x=>({label:x.label+" ("+x.count+"/"+x.total+")",value:x.value})),"Average Team Productivity %");
 }
 function drawHorizontalChart(id,data,caption){
  const canvas=document.getElementById(id);if(!canvas)return;
